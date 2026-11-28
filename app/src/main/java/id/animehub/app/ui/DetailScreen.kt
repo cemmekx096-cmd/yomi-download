@@ -1,0 +1,139 @@
+package id.animehub.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import eu.kanade.tachiyomi.animesource.model.SAnime
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DetailScreen(
+    onBack: () -> Unit,
+    vm: DetailViewModel = viewModel(),
+) {
+    val detail = vm.detail
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(detail?.title ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        when {
+            detail == null && vm.error != null -> Column(
+                Modifier.padding(padding).fillMaxSize().padding(16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Gagal memuat: ${vm.error}", color = MaterialTheme.colorScheme.error)
+                Button(onClick = vm::load, modifier = Modifier.padding(top = 8.dp)) { Text("Coba lagi") }
+            }
+
+            detail == null -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            else -> LazyColumn(
+                modifier = Modifier.padding(padding),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item { Header(detail) }
+
+                detail.description?.takeIf { it.isNotBlank() }?.let { text ->
+                    item { Text(text.trim(), style = MaterialTheme.typography.bodyMedium) }
+                }
+
+                item {
+                    Text(
+                        text = "Episode (${vm.episodes.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+
+                if (vm.episodes.isEmpty()) {
+                    item { Text("Belum ada episode.", style = MaterialTheme.typography.bodyMedium) }
+                } else {
+                    items(vm.episodes, key = { it.url }) { episode ->
+                        Column {
+                            Text(
+                                text = episode.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(anime: SAnime) {
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        AsyncImage(
+            model = anime.thumbnail_url,
+            contentDescription = anime.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .width(130.dp)
+                .aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(anime.title, style = MaterialTheme.typography.titleLarge)
+            Text(statusLabel(anime.status), style = MaterialTheme.typography.bodyMedium)
+            anime.genre?.takeIf { it.isNotBlank() }?.let {
+                Text("Genre: $it", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+private fun statusLabel(status: Int): String = when (status) {
+    SAnime.ONGOING -> "Status: Berlangsung"
+    SAnime.COMPLETED -> "Status: Selesai"
+    SAnime.ON_HIATUS -> "Status: Akan datang"
+    else -> "Status: -"
+}
