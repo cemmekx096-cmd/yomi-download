@@ -1,3 +1,4 @@
+// app/build.gradle.kts
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -53,4 +54,7 @@ dependencies {
     // Sama seperti Aniyomi/Mihon: OkHttp 5 (response.body non-null)
     implementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.14")
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Unit test (JVM, jalan di GitHub Actions tanpa perangkat)
+    testImplementation("junit:junit:4.13.2")
 }
