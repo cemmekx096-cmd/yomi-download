@@ -1,3 +1,3 @@
 <resources>
-    <style name="Theme.AnimeHub" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Yomi" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

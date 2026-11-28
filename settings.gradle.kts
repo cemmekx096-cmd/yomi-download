@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AnimeHub"
+rootProject.name = "Yomi"
 include(":app")

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "id.animehub.app"
+    namespace = "id.yomi.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "id.animehub.app"
+        applicationId = "id.yomi.app"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

@@ -1,4 +1,4 @@
-package id.animehub.app
+package id.yomi.app
 
 import android.app.Application
 import coil.ImageLoader

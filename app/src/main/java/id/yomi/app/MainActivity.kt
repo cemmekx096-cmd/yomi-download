@@ -1,4 +1,4 @@
-package id.animehub.app
+package id.yomi.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,8 +14,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import id.animehub.app.ui.DetailScreen
-import id.animehub.app.ui.HomeScreen
+import id.yomi.app.ui.DetailScreen
+import id.yomi.app.ui.HomeScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

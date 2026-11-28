@@ -1,4 +1,4 @@
-# AnimeHub (tahap 1)
+# Yomi (tahap 1)
 
 APK mandiri dengan extension yang menyatu langsung di dalamnya.
 
@@ -11,13 +11,13 @@ Belum ada: player, parser HLS, downloader, pencarian, filter.
 ## Build
 
 Push folder ini ke GitHub, lalu workflow `Build APK` (`.github/workflows/build.yml`) akan menghasilkan
-artifact `AnimeHub-debug` berisi APK debug yang bisa langsung dipasang.
+artifact `Yomi-debug` berisi APK debug yang bisa langsung dipasang.
 
 ## Struktur
 
 ```
 app/src/main/java/
-  id/animehub/app/                      UI + daftar sumber (Sources.kt)
+  id/yomi/app/                      UI + daftar sumber (Sources.kt)
   eu/kanade/tachiyomi/animesource/      lapisan kompatibilitas API Aniyomi (SAnime, SEpisode, AnimeHttpSource, ...)
   eu/kanade/tachiyomi/network/          GET() dan OkHttp client
   eu/kanade/tachiyomi/compat/           AppContext (pengganti Injekt Application)

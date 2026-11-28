@@ -1,4 +1,4 @@
-package id.animehub.app.ui
+package id.yomi.app.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.tachiyomi.animesource.model.SAnime
-import id.animehub.app.Sources
+import id.yomi.app.Sources
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 

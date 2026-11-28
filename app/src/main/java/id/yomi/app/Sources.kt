@@ -1,4 +1,4 @@
-package id.animehub.app
+package id.yomi.app
 
 import eu.kanade.tachiyomi.animeextension.id.kisskh.KissKH
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource

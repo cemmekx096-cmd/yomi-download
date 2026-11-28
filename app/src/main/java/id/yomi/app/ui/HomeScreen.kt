@@ -1,4 +1,4 @@
-package id.animehub.app.ui
+package id.yomi.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,7 +58,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("AnimeHub") }) },
+        topBar = { TopAppBar(title = { Text("Yomi") }) },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 110.dp),
