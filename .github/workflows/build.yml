@@ -1,8 +1,9 @@
+# .github/workflows/build.yml
 name: Build APK
 
+# Hanya manual: TIDAK jalan otomatis saat push.
+# Cara menjalankan: tab Actions -> Build APK -> Run workflow.
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 jobs:
@@ -27,3 +28,14 @@ jobs:
         with:
           name: Yomi-debug
           path: app/build/outputs/apk/debug/*.apk
+
+      # Tes dijalankan SETELAH APK diunggah: kalau ada tes gagal, APK tetap bisa diunduh.
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Upload test report (hanya bila tes gagal)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
