@@ -1,1 +1,98 @@
+// app/src/main/java/id/yomi/app/download/db/entity/DownloadTaskEntity.kt
 package id.yomi.app.download.db.entity
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import id.yomi.app.download.db.HeaderCodec
+import id.yomi.app.download.db.StringListCodec
+import id.yomi.app.download.model.DownloadStatus
+import id.yomi.app.download.model.DownloadType
+
+/**
+ * Satu unduhan (satu episode). Tabel ini sengaja berdiri sendiri: judul dan nomor episode disalin
+ * ke sini (snapshot) dan tidak ada foreign key ke tabel anime atau episode. Dengan begitu task tetap
+ * utuh walau pustaka berubah, dan indeks ulang dari folder bisa membuat task tanpa data sumber.
+ *
+ * Path hasil akhir dihitung SEKALI saat task dibuat (seriesFolder, fileName, tempDir), bukan saat
+ * berjalan. tempDir bergantung pada id, jadi task dimasukkan dulu (tempDir kosong), lalu diisi dalam
+ * transaksi yang sama.
+ *
+ * Kolom id seperti episodeId dan seriesId berisi nilai EpisodeId dan SeriesId dari kontrak.
+ */
+@Entity(
+    tableName = "download_tasks",
+    indices = [
+        Index(value = ["episodeId"]),
+        Index(value = ["seriesId"]),
+        Index(value = ["status", "queueOrder"]),
+    ],
+)
+data class DownloadTaskEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+
+    // --- identitas dan snapshot untuk tampilan dan penamaan ---
+    val episodeId: String,
+    val seriesId: String,
+    val seriesTitle: String,
+    /** Teks seperti "E01", dipakai baris antrean. */
+    val episodeLabel: String,
+    val episodeNumber: Float? = null,
+    val episodeTitle: String? = null,
+    val coverUrl: String? = null,
+    val sourceName: String? = null,
+    val providerId: String? = null,
+    val providerName: String? = null,
+
+    // --- apa yang diunduh ---
+    val type: DownloadType,
+    val mediaUrl: String,
+    /** Header HTTP dikodekan oleh HeaderCodec. Pakai [headerMap] untuk membacanya. */
+    val headers: String = "",
+    val videoVariantId: String? = null,
+    /** Daftar id audio dikodekan oleh StringListCodec. Pakai [audioIdList]. */
+    val audioIds: String = "",
+    /** Daftar id subtitle dikodekan oleh StringListCodec. Pakai [subtitleIdList]. */
+    val subtitleIds: String = "",
+
+    // --- keadaan dan antrean ---
+    val status: DownloadStatus = DownloadStatus.QUEUED,
+    /** Nomor urut antrean, lebih kecil lebih dulu. Dihitung oleh QueueOrder. */
+    val queueOrder: Long,
+    val retryCount: Int = 0,
+    val errorMessage: String? = null,
+
+    // --- tujuan (dihitung sekali saat dibuat) ---
+    /** Null berarti pakai Lokasi penyimpanan di pengaturan. */
+    val destinationRootUri: String? = null,
+    val seriesFolder: String,
+    val fileName: String,
+    /** Contoh "tmp/42", relatif terhadap folder data app. Diisi setelah id diketahui. */
+    val tempDir: String = "",
+    /** Ekstensi hasil akhir, contoh "mp4", "mkv", "ts". */
+    val outputExtension: String,
+    /** Path atau URI file jadi. Terisi setelah selesai. */
+    val finalUri: String? = null,
+
+    // --- progres dan syarat resume ---
+    val bytesDone: Long = 0,
+    val bytesTotal: Long? = null,
+    val supportsResume: Boolean = false,
+    val etag: String? = null,
+    val lastModified: String? = null,
+    /** Perkiraan link kedaluwarsa (epoch millis), null bila tidak diketahui. */
+    val linkExpiresAtMillis: Long? = null,
+
+    // --- catatan ---
+    /** False untuk Mode penyamaran: unduhan tidak muncul di daftar Selesai. */
+    val recordInHistory: Boolean = true,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long,
+    val completedAtMillis: Long? = null,
+) {
+    fun headerMap(): Map<String, String> = HeaderCodec.decode(headers)
+
+    fun audioIdList(): List<String> = StringListCodec.decode(audioIds)
+
+    fun subtitleIdList(): List<String> = StringListCodec.decode(subtitleIds)
+}

@@ -1,89 +1,60 @@
-# rename_to_yomi.py
 #!/usr/bin/env python3
 """
-rename_to_yomi.py
-Ganti AnimeHub (id.animehub.app) menjadi Yomi (id.yomi.app) di seluruh proyek.
+make_batch3.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 3 (Room).
+File yang sudah ada TIDAK PERNAH ditimpa.
 
-Cara pakai (jalankan dari root repo, folder yang berisi settings.gradle.kts):
-    python3 rename_to_yomi.py --dry    # lihat dulu apa yang akan berubah
-    python3 rename_to_yomi.py          # terapkan
-
-Aman dijalankan ulang: kalau sudah diganti, tidak ada yang berubah.
+Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
+    python3 make_batch3.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch3.py          # buat
 """
 import os
 import sys
 
-# Urutan penting: yang spesifik dulu.
-REPLACEMENTS = [
-    ("id.animehub.app", "id.yomi.app"),
-    ("AnimeHub", "Yomi"),
-    ("animehub", "yomi"),
+PKG = "id.yomi.app"
+MAIN = "app/src/main/java/id/yomi/app"
+TEST = "app/src/test/java/id/yomi/app"
+
+FILES = [
+    (MAIN, "download/db/Codecs.kt"),
+    (MAIN, "download/db/Converters.kt"),
+    (MAIN, "download/db/entity/DownloadTaskEntity.kt"),
+    (MAIN, "download/db/entity/TrackTaskEntity.kt"),
+    (MAIN, "download/db/entity/PartStateEntity.kt"),
+    (TEST, "download/db/CodecsTest.kt"),
 ]
-TEXT_EXT = {".kt", ".kts", ".xml", ".yml", ".yaml", ".md", ".gradle", ".properties", ".pro", ".txt"}
-SKIP_DIRS = {".git", ".gradle", "build", ".idea", ".kotlin"}
 
 
-def apply(text: str) -> str:
-    for old, new in REPLACEMENTS:
-        text = text.replace(old, new)
-    return text
+def package_of(rel_path):
+    folder = os.path.dirname(rel_path).replace("/", ".")
+    return PKG + ("." + folder if folder else "")
 
 
-def main() -> int:
+def main():
     dry = "--dry" in sys.argv
     if not os.path.isfile("settings.gradle.kts"):
-        print("ERROR: settings.gradle.kts tidak ditemukan. Jalankan script ini dari root repo.")
-        return 1
+        print("Jalankan dari akar repo (folder yang berisi settings.gradle.kts).")
+        sys.exit(1)
 
-    changed_files = []
-    renamed_dirs = []
-
-    # 1) Isi file
-    for root, dirs, files in os.walk("."):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
-        for name in files:
-            if os.path.splitext(name)[1].lower() not in TEXT_EXT:
-                continue
-            path = os.path.join(root, name)
-            try:
-                with open(path, "r", encoding="utf-8", newline="") as f:
-                    old = f.read()
-            except UnicodeDecodeError:
-                print(f"LEWATI (bukan UTF-8): {path}")
-                continue
-            new = apply(old)
-            if new != old:
-                changed_files.append(path)
-                if not dry:
-                    with open(path, "w", encoding="utf-8", newline="") as f:
-                        f.write(new)
-
-    # 2) Nama folder (dari yang terdalam dulu)
-    for root, dirs, _ in os.walk(".", topdown=False):
-        if any(part in SKIP_DIRS for part in root.split(os.sep)):
+    created, existing = [], []
+    for base, rel in FILES:
+        path = os.path.join(base, rel)
+        if os.path.exists(path):
+            existing.append(path)
             continue
-        for d in dirs:
-            if d == "animehub":
-                src = os.path.join(root, d)
-                dst = os.path.join(root, "yomi")
-                if os.path.exists(dst):
-                    print(f"ERROR: {dst} sudah ada, rename dibatalkan untuk {src}")
-                    return 1
-                renamed_dirs.append((src, dst))
-                if not dry:
-                    os.rename(src, dst)
+        created.append(path)
+        if dry:
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("package %s\n" % package_of(rel))
 
-    label = "AKAN DIUBAH" if dry else "DIUBAH"
-    print(f"\nFile {label}: {len(changed_files)}")
-    for p in sorted(changed_files):
-        print("  ", p)
-    print(f"Folder {label}: {len(renamed_dirs)}")
-    for s, d in renamed_dirs:
-        print(f"   {s} -> {d}")
-    if dry:
-        print("\n(dry run: belum ada yang diubah)")
-    return 0
+    print(("[dry] " if dry else "") + "Dibuat: %d, sudah ada (tidak disentuh): %d" % (len(created), len(existing)))
+    for p in created:
+        print("  + " + p)
+    for p in existing:
+        print("  = " + p)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

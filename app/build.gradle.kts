@@ -1,8 +1,8 @@
-// app/build.gradle.kts
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -37,6 +37,11 @@ android {
     }
 }
 
+ksp {
+    // Skema Room diekspor ke app/schemas (dipakai untuk migrasi nanti)
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(composeBom)
@@ -54,6 +59,12 @@ dependencies {
     // Sama seperti Aniyomi/Mihon: OkHttp 5 (response.body non-null)
     implementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.14")
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Database (Room 2.6.1: versi stabil lama yang cocok dengan AGP 8.5.2 dan compileSdk 34)
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
 
     // Unit test (JVM, jalan di GitHub Actions tanpa perangkat)
     testImplementation("junit:junit:4.13.2")
