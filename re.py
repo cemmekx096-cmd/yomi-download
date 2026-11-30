@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-make_batch6.py
-Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 6 (error, retry, pembatas kecepatan).
+make_batch7.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 7 (kedaluwarsa link, kecepatan, progres, potongan).
 File yang sudah ada TIDAK PERNAH ditimpa.
 
 Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
-    python3 make_batch6.py --dry    # lihat dulu apa yang akan dibuat
-    python3 make_batch6.py          # buat
+    python3 make_batch7.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch7.py          # buat
 """
 import os
 import sys
@@ -16,14 +16,14 @@ MAIN = "app/src/main/java/id/yomi/app"
 TEST = "app/src/test/java/id/yomi/app"
 
 FILES = [
-    (MAIN, "download/retry/DownloadError.kt"),
-    (MAIN, "download/retry/RetryPolicy.kt"),
-    (MAIN, "download/net/TokenBucket.kt"),
-    (MAIN, "download/net/RateLimiter.kt"),
-    (TEST, "download/retry/DownloadErrorTest.kt"),
-    (TEST, "download/retry/RetryPolicyTest.kt"),
-    (TEST, "download/net/TokenBucketTest.kt"),
-    (TEST, "download/net/RateLimiterTest.kt"),
+    (MAIN, "download/link/LinkExpiry.kt"),
+    (MAIN, "download/progress/SpeedMeter.kt"),
+    (MAIN, "download/progress/ProgressThrottle.kt"),
+    (MAIN, "download/chunk/ChunkPlanner.kt"),
+    (TEST, "download/link/LinkExpiryInspectorTest.kt"),
+    (TEST, "download/progress/SpeedMeterTest.kt"),
+    (TEST, "download/progress/ProgressThrottleTest.kt"),
+    (TEST, "download/chunk/ChunkPlannerTest.kt"),
 ]
 
 
