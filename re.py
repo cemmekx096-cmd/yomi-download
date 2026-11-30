@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-make_batch3.py
-Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 3 (Room).
+make_batch4.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 4 (DAO dan database).
 File yang sudah ada TIDAK PERNAH ditimpa.
 
 Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
-    python3 make_batch3.py --dry    # lihat dulu apa yang akan dibuat
-    python3 make_batch3.py          # buat
+    python3 make_batch4.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch4.py          # buat
 """
 import os
 import sys
@@ -16,12 +16,12 @@ MAIN = "app/src/main/java/id/yomi/app"
 TEST = "app/src/test/java/id/yomi/app"
 
 FILES = [
-    (MAIN, "download/db/Codecs.kt"),
-    (MAIN, "download/db/Converters.kt"),
-    (MAIN, "download/db/entity/DownloadTaskEntity.kt"),
-    (MAIN, "download/db/entity/TrackTaskEntity.kt"),
-    (MAIN, "download/db/entity/PartStateEntity.kt"),
-    (TEST, "download/db/CodecsTest.kt"),
+    (MAIN, "download/db/YomiDatabase.kt"),
+    (MAIN, "download/db/dao/DownloadTaskDao.kt"),
+    (MAIN, "download/db/dao/TrackTaskDao.kt"),
+    (MAIN, "download/db/dao/PartStateDao.kt"),
+    (MAIN, "download/repository/TaskMappers.kt"),
+    (TEST, "download/repository/TaskMappersTest.kt"),
 ]
 
 
