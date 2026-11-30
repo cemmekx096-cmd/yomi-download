@@ -4,7 +4,8 @@ name: Build APK
 # Hanya manual: TIDAK jalan otomatis saat push.
 # Cara menjalankan: tab Actions -> Build APK -> Run workflow.
 on:
-  workflow_dispatch:
+  push:
+    branches: [master]
 
 jobs:
   build:
