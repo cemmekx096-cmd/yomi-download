@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-make_batch7.py
-Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 7 (kedaluwarsa link, kecepatan, progres, potongan).
+make_batch9.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 9 (lapisan HTTP: transport, penulis berposisi, potongan, probe).
 File yang sudah ada TIDAK PERNAH ditimpa.
 
 Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
-    python3 make_batch7.py --dry    # lihat dulu apa yang akan dibuat
-    python3 make_batch7.py          # buat
+    python3 make_batch9.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch9.py          # buat
 """
 import os
 import sys
@@ -16,14 +16,15 @@ MAIN = "app/src/main/java/id/yomi/app"
 TEST = "app/src/test/java/id/yomi/app"
 
 FILES = [
-    (MAIN, "download/link/LinkExpiry.kt"),
-    (MAIN, "download/progress/SpeedMeter.kt"),
-    (MAIN, "download/progress/ProgressThrottle.kt"),
-    (MAIN, "download/chunk/ChunkPlanner.kt"),
-    (TEST, "download/link/LinkExpiryInspectorTest.kt"),
-    (TEST, "download/progress/SpeedMeterTest.kt"),
-    (TEST, "download/progress/ProgressThrottleTest.kt"),
-    (TEST, "download/chunk/ChunkPlannerTest.kt"),
+    (MAIN, "download/net/HttpTransport.kt"),
+    (MAIN, "download/net/OkHttpTransport.kt"),
+    (MAIN, "download/http/RangeSink.kt"),
+    (MAIN, "download/http/ChunkTransfer.kt"),
+    (MAIN, "download/http/HttpProber.kt"),
+    (TEST, "download/testutil/FakeHttpTransport.kt"),
+    (TEST, "download/http/RangeSinkTest.kt"),
+    (TEST, "download/http/HttpProberTest.kt"),
+    (TEST, "download/http/ChunkTransferTest.kt"),
 ]
 
 
