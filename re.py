@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-make_batch10.py
-Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 10 (pengunduh Range utuh).
+make_batch12.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 12 (pelaksana unduhan HTTP).
 File yang sudah ada TIDAK PERNAH ditimpa.
 
 Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
-    python3 make_batch10.py --dry    # lihat dulu apa yang akan dibuat
-    python3 make_batch10.py          # buat
+    python3 make_batch12.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch12.py          # buat
 """
 import os
 import sys
@@ -16,14 +16,12 @@ MAIN = "app/src/main/java/id/yomi/app"
 TEST = "app/src/test/java/id/yomi/app"
 
 FILES = [
-    (MAIN, "download/http/LinkHolder.kt"),
-    (MAIN, "download/http/RangeDownloadModels.kt"),
-    (MAIN, "download/http/RetryRunner.kt"),
-    (MAIN, "download/http/WholeTransfer.kt"),
-    (MAIN, "download/http/ProgressTracker.kt"),
-    (MAIN, "download/http/HttpRangeDownloader.kt"),
-    (TEST, "download/http/LinkHolderTest.kt"),
-    (TEST, "download/http/HttpRangeDownloaderTest.kt"),
+    (MAIN, "download/manager/PersistBuffer.kt"),
+    (MAIN, "download/manager/HttpTaskExecutor.kt"),
+    (MAIN, "download/manager/LiveProgress.kt"),
+    (TEST, "download/manager/PersistBufferTest.kt"),
+    (TEST, "download/manager/HttpTaskExecutorTest.kt"),
+    (TEST, "download/manager/LiveProgressTest.kt"),
 ]
 
 

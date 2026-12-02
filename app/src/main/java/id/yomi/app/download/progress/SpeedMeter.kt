@@ -35,7 +35,10 @@ class SpeedMeter(
         if (times.isEmpty()) return 0L
         // Rentang minimal 1 detik agar satu potongan awal tidak terbaca sebagai kecepatan raksasa.
         val span = (now - times.first()).coerceIn(MIN_SPAN_MS, windowMs)
-        return windowBytes * 1000L / span
+        // Byte pada sampel tertua tiba sebelum rentang ini dimulai, jadi tidak ikut dihitung bila ada
+        // sampel lain. Tanpa ini, sampel yang jarang (mis. tiap 500 ms) membuat kecepatan membengkak sekitar 10 persen.
+        val bytes = if (times.size > 1) windowBytes - sizes.first() else windowBytes
+        return bytes * 1000L / span
     }
 
     /** Perkiraan sisa waktu (ms) untuk [remainingBytes]; null bila kecepatan belum diketahui. */

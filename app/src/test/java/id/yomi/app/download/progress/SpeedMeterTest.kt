@@ -29,9 +29,23 @@ class SpeedMeterTest {
 
     @Test fun `kecepatan stabil`() {
         val m = meter()
-        repeat(5) { m.record(100_000); now += 1000 }
-        // 5 potongan dalam rentang 5 detik terakhir (pemotongan batas tepat 5000 ms masih ikut)
+        repeat(5) { i -> m.record(100_000); if (i < 4) now += 1000 }
+        // 5 sampel tiap 1 detik; sampel tertua tidak dihitung: 400.000 byte dalam 4 detik
         assertEquals(100_000L, m.bytesPerSec())
+    }
+
+    @Test fun `sampel jarang tidak membengkakkan kecepatan`() {
+        val m = meter()
+        // 1000 byte per detik, dilaporkan tiap 500 ms selama 20 detik
+        repeat(41) { m.record(500); if (it < 40) now += 500 }
+        assertEquals(1000L, m.bytesPerSec())
+    }
+
+    @Test fun `diam sesaat menurunkan kecepatan`() {
+        val m = meter()
+        repeat(5) { i -> m.record(100_000); if (i < 4) now += 1000 }
+        now += 1000 // satu detik tanpa data
+        assertEquals(80_000L, m.bytesPerSec())
     }
 
     @Test fun `data lama keluar dari jendela`() {

@@ -106,6 +106,15 @@ class HostLimiterTest {
         assertEquals(6, limiter.limitFor("a.com"))
     }
 
+    @Test fun `semua batas khusus dihapus`() {
+        val limiter = HostLimiter(4)
+        limiter.setLimit("a.com", 1)
+        limiter.setLimit("b.com", 2)
+        limiter.clearAllLimits()
+        assertEquals(4, limiter.limitFor("a.com"))
+        assertEquals(4, limiter.limitFor("b.com"))
+    }
+
     @Test fun `batas minimal satu`() {
         val limiter = HostLimiter(0)
         assertEquals(1, limiter.limitFor("a.com"))

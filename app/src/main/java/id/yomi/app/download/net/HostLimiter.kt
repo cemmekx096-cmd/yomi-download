@@ -68,6 +68,18 @@ class HostLimiter(defaultLimit: Int = 8) {
         gate?.setLimit(value)
     }
 
+    /** Menghapus semua batas khusus (mis. yang diturunkan saat 429); semua host kembali ke batas bawaan. */
+    fun clearAllLimits() {
+        val toUpdate: List<Gate>
+        val value: Int
+        synchronized(lock) {
+            overrides.clear()
+            value = defaultLimit
+            toUpdate = gates.values.toList()
+        }
+        toUpdate.forEach { it.setLimit(value) }
+    }
+
     fun limitFor(host: String): Int = synchronized(lock) { overrides[host.lowercase()] ?: defaultLimit }
 
     /** Jumlah koneksi aktif ke host (untuk log dan tes). */
