@@ -2,9 +2,12 @@
 package id.yomi.app.download.manager
 
 import id.yomi.app.download.db.entity.DownloadTaskEntity
+import id.yomi.app.download.hls.HlsPlan
+import id.yomi.app.download.hls.HlsPlanner
 import id.yomi.app.download.http.HttpRangeDownloader
 import id.yomi.app.download.http.LinkHolder
 import id.yomi.app.download.http.LinkInfo
+import id.yomi.app.download.http.LinkRefresher
 import id.yomi.app.download.http.RangeDownloadListener
 import id.yomi.app.download.http.RangeDownloadParams
 import id.yomi.app.download.http.RangeResult
@@ -13,6 +16,7 @@ import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
 import id.yomi.app.download.net.HttpTransport
 import id.yomi.app.download.retry.DownloadError
+import id.yomi.app.download.retry.ErrorKind
 import id.yomi.app.download.retry.RetryPolicy
 import java.io.File
 import java.io.IOException
@@ -25,19 +29,27 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Meminta link baru dari sumber (resolveMedia) untuk task ini. Null bila tidak ada atau gagal. */
+/**
+ * Meminta link baru dari sumber (resolveMedia) untuk task ini. Null bila tidak ada atau gagal.
+ * Link yang dikembalikan adalah link yang sama jenisnya dengan task.mediaUrl: untuk task HLS berarti
+ * alamat playlist, bukan alamat segmen.
+ */
 fun interface LinkSource {
     suspend fun refresh(task: DownloadTaskEntity): LinkInfo?
 }
 
 /**
- * Menjalankan satu task unduhan file biasa (HTTP). Menghubungkan pengunduh ke penyimpanan:
+ * Menjalankan satu task unduhan HTTP, termasuk HLS yang ternyata satu file besar (lihat [HlsPlanner]).
+ * Menghubungkan pengunduh ke penyimpanan:
  *  - membaca keadaan resume dari [TaskStore] dan menyimpan rencana serta progres secara berkala;
  *  - saat selesai memindahkan file ke folder judul dan menandai task COMPLETED;
  *  - saat dibatalkan (pause atau cancel) menyimpan progres terakhir dan tidak mengubah status;
  *  - menulis FAILED atau PAUSED sesuai hasil pengunduh.
  *
- * Task HLS belum didukung (tahap D4) dan langsung ditandai gagal dengan pesan jelas.
+ * HLS: playlist diambil dan dinilai dulu. Satu file besar diunduh seperti file biasa; yang ditolak
+ * kebijakan atau berisi banyak segmen terpisah ditandai gagal dengan pesan jelas (unduhan per segmen
+ * menyusul di D4 bagian berikutnya). Gagal mengambil playlist karena jaringan tidak diulang otomatis;
+ * pengguna bisa memakai Coba lagi. Link kedaluwarsa (401, 403, 410) pada playlist diminta ulang sekali.
  */
 class HttpTaskExecutor(
     private val store: TaskStore,
@@ -59,18 +71,42 @@ class HttpTaskExecutor(
             log("task #$taskId berstatus ${task.status}, dilewati")
             return
         }
-        if (task.type.isHls) {
-            store.transition(taskId, DownloadStatus.FAILED, "Unduhan HLS belum didukung (menyusul di tahap D4).")
-            return
-        }
         try {
-            execute(task)
+            if (task.type.isHls) executeHls(task) else execute(task, LinkInfo(task.mediaUrl, task.headerMap())) { linkSource.refresh(task) }
         } finally {
             live.remove(taskId)
         }
     }
 
-    private suspend fun execute(task: DownloadTaskEntity) {
+    private suspend fun executeHls(task: DownloadTaskEntity) {
+        val planner = HlsPlanner(transport, log = log)
+        val start = LinkInfo(task.mediaUrl, task.headerMap())
+        var plan = planner.plan(start)
+        if (plan is HlsPlan.Failed && plan.error.kind == ErrorKind.LINK_EXPIRED) {
+            log("task #${task.id}: playlist ditolak, meminta link baru")
+            val fresh = linkSource.refresh(task)
+            if (fresh != null) plan = planner.plan(fresh)
+        }
+        when (plan) {
+            is HlsPlan.SingleFile -> {
+                // Bila link file kedaluwarsa di tengah jalan, playlist diambil ulang dari sumber lalu direncanakan lagi.
+                val refresher = LinkRefresher {
+                    val fresh = linkSource.refresh(task)
+                    if (fresh == null) null else (planner.plan(fresh) as? HlsPlan.SingleFile)?.link
+                }
+                execute(task, plan.link, refresher)
+            }
+            is HlsPlan.PerSegment -> store.transition(
+                task.id,
+                DownloadStatus.FAILED,
+                "Playlist ini berisi ${plan.playlist.segments.size} segmen terpisah. Unduhan per segmen menyusul di tahap berikutnya.",
+            )
+            is HlsPlan.Rejected -> store.transition(task.id, DownloadStatus.FAILED, plan.message)
+            is HlsPlan.Failed -> store.transition(task.id, DownloadStatus.FAILED, plan.error.message)
+        }
+    }
+
+    private suspend fun execute(task: DownloadTaskEntity, initial: LinkInfo, refresher: LinkRefresher) {
         val taskId = task.id
         val temp = try {
             files.tempFile(task)
@@ -78,7 +114,7 @@ class HttpTaskExecutor(
             store.transition(taskId, DownloadStatus.FAILED, "Tidak bisa menyiapkan folder sementara: ${e.message}")
             return
         }
-        val link = LinkHolder(LinkInfo(task.mediaUrl, task.headerMap())) { linkSource.refresh(task) }
+        val link = LinkHolder(initial, refresher)
         val connections = if (task.type == DownloadType.HTTP_SINGLE) 1 else config.settings.connectionsPerFile
         val params = RangeDownloadParams(link, temp, maxConnections = connections, resume = store.loadResume(taskId))
         val downloader = HttpRangeDownloader(transport, config.limiter, config.hostLimiter, policy, sleeper, log = log)

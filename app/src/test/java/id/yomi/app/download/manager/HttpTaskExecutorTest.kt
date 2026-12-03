@@ -119,13 +119,12 @@ class HttpTaskExecutorTest {
         assertTrue(store.errorOf(id)!!.contains("Ruang"))
     }
 
-    @Test fun `task HLS ditandai gagal dengan pesan jelas`() = runBlocking {
+    @Test fun `task HLS dengan isi bukan playlist gagal dengan pesan jelas`() = runBlocking {
         val id = store.add(status = RUNNING, type = DownloadType.HLS_MEDIA)
-        val t = FakeHttpTransport(data)
-        executor(t).run(id)
+        executor(FakeHttpTransport(data)).run(id)
         assertEquals(FAILED, store.statusOf(id))
-        assertTrue(store.errorOf(id)!!.contains("HLS"))
-        assertTrue(t.requests.isEmpty())
+        assertTrue(store.errorOf(id)!!.contains("playlist"))
+        assertNull(store.get(id)!!.finalUri)
     }
 
     @Test fun `task yang tidak berjalan dilewati`() = runBlocking {
