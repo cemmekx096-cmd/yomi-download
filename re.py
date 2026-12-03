@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-make_batch12.py
-Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 12 (pelaksana unduhan HTTP).
+make_batch14.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 14 (parser M3U8, tahap D3).
 File yang sudah ada TIDAK PERNAH ditimpa.
 
 Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
-    python3 make_batch12.py --dry    # lihat dulu apa yang akan dibuat
-    python3 make_batch12.py          # buat
+    python3 make_batch14.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch14.py          # buat
 """
 import os
 import sys
@@ -16,12 +16,13 @@ MAIN = "app/src/main/java/id/yomi/app"
 TEST = "app/src/test/java/id/yomi/app"
 
 FILES = [
-    (MAIN, "download/manager/PersistBuffer.kt"),
-    (MAIN, "download/manager/HttpTaskExecutor.kt"),
-    (MAIN, "download/manager/LiveProgress.kt"),
-    (TEST, "download/manager/PersistBufferTest.kt"),
-    (TEST, "download/manager/HttpTaskExecutorTest.kt"),
-    (TEST, "download/manager/LiveProgressTest.kt"),
+    (MAIN, "download/hls/M3u8Models.kt"),
+    (MAIN, "download/hls/AttributeList.kt"),
+    (MAIN, "download/hls/UrlResolver.kt"),
+    (MAIN, "download/hls/M3u8Parser.kt"),
+    (TEST, "download/hls/AttributeListTest.kt"),
+    (TEST, "download/hls/UrlResolverTest.kt"),
+    (TEST, "download/hls/M3u8ParserTest.kt"),
 ]
 
 
