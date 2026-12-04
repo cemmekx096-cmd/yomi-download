@@ -4,17 +4,30 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.yomi.app.ui.DetailScreen
+import id.yomi.app.ui.DownloadTestScreen
 import id.yomi.app.ui.HomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -32,18 +45,62 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val ROUTE_HOME = "home"
+private const val ROUTE_DOWNLOADS = "downloads"
+
 @Composable
 private fun AppNav() {
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = "home") {
-        composable("home") {
-            HomeScreen(onOpen = { id -> nav.navigate("detail/$id") })
-        }
-        composable(
-            route = "detail/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    val backStackEntry by nav.currentBackStackEntryAsState()
+    val route = backStackEntry?.destination?.route
+    // Bar bawah hanya di dua tab utama; halaman detail memakai layar penuh seperti sebelumnya.
+    val showBar = route == ROUTE_HOME || route == ROUTE_DOWNLOADS
+
+    Scaffold(
+        bottomBar = {
+            if (showBar) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = route == ROUTE_HOME,
+                        onClick = { nav.goToTab(ROUTE_HOME) },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text("Beranda") },
+                    )
+                    NavigationBarItem(
+                        selected = route == ROUTE_DOWNLOADS,
+                        onClick = { nav.goToTab(ROUTE_DOWNLOADS) },
+                        icon = { Text("↓") },
+                        label = { Text("Unduh") },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = ROUTE_HOME,
+            modifier = Modifier.padding(padding),
         ) {
-            DetailScreen(onBack = { nav.popBackStack() })
+            composable(ROUTE_HOME) {
+                HomeScreen(onOpen = { id -> nav.navigate("detail/$id") })
+            }
+            composable(ROUTE_DOWNLOADS) {
+                DownloadTestScreen()
+            }
+            composable(
+                route = "detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) {
+                DetailScreen(onBack = { nav.popBackStack() })
+            }
         }
+    }
+}
+
+private fun NavController.goToTab(route: String) {
+    navigate(route) {
+        popUpTo(ROUTE_HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

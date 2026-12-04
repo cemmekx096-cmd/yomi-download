@@ -4,13 +4,18 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import eu.kanade.tachiyomi.compat.AppContext
+import id.yomi.app.download.DownloadEngine
 import okhttp3.Interceptor
 
 class App : Application(), ImageLoaderFactory {
 
+    /** Mesin unduhan, dibuat sekali. Dipakai layar lewat ViewModel. */
+    val engine: DownloadEngine by lazy { DownloadEngine(this) }
+
     override fun onCreate() {
         super.onCreate()
         AppContext.app = this
+        engine.start()
     }
 
     /** Poster dimuat lewat OkHttp yang sama dengan extension, dengan Referer dan User-Agent milik sumber. */
