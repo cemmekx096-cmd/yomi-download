@@ -4,6 +4,13 @@ package id.yomi.app.download.manager
 import id.yomi.app.download.db.entity.DownloadTaskEntity
 import id.yomi.app.download.hls.HlsPlan
 import id.yomi.app.download.hls.HlsPlanner
+import id.yomi.app.download.hls.HlsSegment
+import id.yomi.app.download.hls.HlsSegmentDownloader
+import id.yomi.app.download.hls.PngMaskStripper
+import id.yomi.app.download.hls.SegmentDownloadParams
+import id.yomi.app.download.hls.SegmentListener
+import id.yomi.app.download.hls.SegmentResult
+import id.yomi.app.download.hls.SegmentStore
 import id.yomi.app.download.http.HttpRangeDownloader
 import id.yomi.app.download.http.LinkHolder
 import id.yomi.app.download.http.LinkInfo
@@ -22,6 +29,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -46,9 +54,9 @@ fun interface LinkSource {
  *  - saat dibatalkan (pause atau cancel) menyimpan progres terakhir dan tidak mengubah status;
  *  - menulis FAILED atau PAUSED sesuai hasil pengunduh.
  *
- * HLS: playlist diambil dan dinilai dulu. Satu file besar diunduh seperti file biasa; yang ditolak
- * kebijakan atau berisi banyak segmen terpisah ditandai gagal dengan pesan jelas (unduhan per segmen
- * menyusul di D4 bagian berikutnya). Gagal mengambil playlist karena jaringan tidak diulang otomatis;
+ * HLS: playlist diambil dan dinilai dulu. Satu file besar diunduh seperti file biasa; banyak segmen
+ * diunduh paralel ke folder segmen lalu digabung ([HlsSegmentDownloader], [SegmentStore]); yang ditolak
+ * kebijakan ditandai gagal dengan pesan jelas. Gagal mengambil playlist karena jaringan tidak diulang otomatis;
  * pengguna bisa memakai Coba lagi. Link kedaluwarsa (401, 403, 410) pada playlist diminta ulang sekali.
  */
 class HttpTaskExecutor(
@@ -96,11 +104,7 @@ class HttpTaskExecutor(
                 }
                 execute(task, plan.link, refresher)
             }
-            is HlsPlan.PerSegment -> store.transition(
-                task.id,
-                DownloadStatus.FAILED,
-                "Playlist ini berisi ${plan.playlist.segments.size} segmen terpisah. Unduhan per segmen menyusul di tahap berikutnya.",
-            )
+            is HlsPlan.PerSegment -> executeSegments(task, plan, planner)
             is HlsPlan.Rejected -> store.transition(task.id, DownloadStatus.FAILED, plan.message)
             is HlsPlan.Failed -> store.transition(task.id, DownloadStatus.FAILED, plan.error.message)
         }
@@ -137,26 +141,94 @@ class HttpTaskExecutor(
             }
         }
 
-        val result = coroutineScope {
-            val ticker = launch {
-                while (isActive) {
-                    delay(flushIntervalMs)
-                    flush(taskId, buffer)
-                }
-            }
-            try {
-                downloader.download(params, listener)
-            } finally {
-                ticker.cancel()
-                // Tetap menyimpan progres terakhir walau dibatalkan (pause), supaya bisa dilanjutkan.
-                withContext(NonCancellable) { flush(taskId, buffer) }
-            }
-        }
+        val result = flushing(taskId, buffer) { downloader.download(params, listener) }
 
         when (result) {
             is RangeResult.Completed -> complete(task, temp)
             is RangeResult.Paused -> store.transition(taskId, DownloadStatus.PAUSED, result.reason)
             is RangeResult.Failed -> store.transition(taskId, DownloadStatus.FAILED, result.message)
+        }
+    }
+
+    /**
+     * Unduhan per segmen: segmen paralel ke folder segmen di samping file sementara (resume = segmen yang
+     * sudah selesai di disk dilewati), digabung berurutan ke file sementara, lalu diselesaikan seperti
+     * file biasa. Progres disimpan tanpa rincian potongan karena resume tidak bergantung pada database.
+     */
+    private suspend fun executeSegments(task: DownloadTaskEntity, plan: HlsPlan.PerSegment, planner: HlsPlanner) {
+        val taskId = task.id
+        val temp = try {
+            files.tempFile(task)
+        } catch (e: IOException) {
+            store.transition(taskId, DownloadStatus.FAILED, "Tidak bisa menyiapkan folder sementara: ${e.message}")
+            return
+        }
+        val segments = plan.playlist.segments
+        val segmentStore = SegmentStore(File(temp.parentFile, "segments"))
+        val refresher: suspend () -> List<HlsSegment>? = {
+            val fresh = linkSource.refresh(task)
+            if (fresh == null) null else (planner.plan(fresh) as? HlsPlan.PerSegment)?.playlist?.segments
+        }
+        val params = SegmentDownloadParams(
+            segments = segments,
+            headers = plan.playlistLink.headers,
+            files = segmentStore,
+            parallelism = config.settings.connectionsPerFile,
+            refresher = refresher,
+            postProcess = PngMaskStripper::process, // hanya mengubah segmen yang berupa PNG palsu
+        )
+        val downloader = HlsSegmentDownloader(transport, config.limiter, config.hostLimiter, policy, sleeper, log = log)
+        val buffer = PersistBuffer()
+        val listener = object : SegmentListener {
+            override fun onProgress(doneSegments: Int, totalSegments: Int, bytesDone: Long, estimatedTotal: Long?) {
+                buffer.progress(bytesDone, emptyMap())
+                live.update(taskId, bytesDone, estimatedTotal)
+            }
+
+            override fun onRetry(error: DownloadError, attempt: Int, delayMs: Long) {
+                log("task #$taskId: ${error.kind} (percobaan $attempt), ulang dalam $delayMs ms")
+            }
+        }
+
+        when (val result = flushing(taskId, buffer) { downloader.download(params, listener) }) {
+            is SegmentResult.Paused -> store.transition(taskId, DownloadStatus.PAUSED, result.reason)
+            is SegmentResult.Failed -> store.transition(taskId, DownloadStatus.FAILED, result.message)
+            is SegmentResult.Completed -> {
+                val merged = withContext(Dispatchers.IO) {
+                    try {
+                        segmentStore.merge(segments.size, temp)
+                        null
+                    } catch (e: IOException) {
+                        e
+                    }
+                }
+                if (merged != null) {
+                    if (DownloadError.fromThrowable(merged).kind == ErrorKind.DISK_FULL) {
+                        store.transition(taskId, DownloadStatus.PAUSED, "Ruang penyimpanan habis saat menggabungkan segmen.")
+                    } else {
+                        store.transition(taskId, DownloadStatus.FAILED, "Gagal menggabungkan segmen: ${merged.message}")
+                    }
+                    return
+                }
+                segmentStore.clear()
+                complete(task, temp)
+            }
+        }
+    }
+
+    /** Menjalankan [block] sambil menyimpan isi [buffer] tiap [flushIntervalMs]; simpan terakhir tetap jalan walau dibatalkan (pause). */
+    private suspend fun <T> flushing(taskId: Long, buffer: PersistBuffer, block: suspend () -> T): T = coroutineScope {
+        val ticker = launch {
+            while (isActive) {
+                delay(flushIntervalMs)
+                flush(taskId, buffer)
+            }
+        }
+        try {
+            block()
+        } finally {
+            ticker.cancel()
+            withContext(NonCancellable) { flush(taskId, buffer) }
         }
     }
 

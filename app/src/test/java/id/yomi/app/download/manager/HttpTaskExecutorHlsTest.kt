@@ -6,6 +6,7 @@ import id.yomi.app.download.model.DownloadStatus.COMPLETED
 import id.yomi.app.download.model.DownloadStatus.FAILED
 import id.yomi.app.download.model.DownloadStatus.RUNNING
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.testutil.FakePng
 import id.yomi.app.download.testutil.FakeResponse
 import id.yomi.app.download.testutil.FakeTaskFiles
 import id.yomi.app.download.testutil.InMemoryTaskStore
@@ -18,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -96,13 +98,118 @@ class HttpTaskExecutorHlsTest {
         assertTrue(store.errorOf(id)!!.contains("live"))
     }
 
-    @Test fun `playlist berisi banyak segmen terpisah belum didukung`() = runBlocking {
+    private fun segmentPlaylist(count: Int, extra: String = "") =
+        "#EXTM3U\n$extra" + (0 until count).joinToString("") { "#EXTINF:4,\nseg$it.ts\n" } + "#EXT-X-ENDLIST"
+
+    private fun segData(i: Int) = ByteArray(300_000 + i * 1000) { (it + i * 7).toByte() }
+
+    private fun serveSegments(t: RoutedHttpTransport, count: Int) {
+        for (i in 0 until count) t.serve("https://cdn.site/p/seg$i.ts", segData(i))
+    }
+
+    private fun expectedConcat(count: Int): ByteArray = (0 until count).map { segData(it) }.reduce { a, b -> a + b }
+
+    @Test fun `playlist banyak segmen diunduh dan digabung`() = runBlocking {
         val t = RoutedHttpTransport()
-        t.serveText(playlistUrl, "#EXTM3U\n#EXTINF:4,\na.ts\n#EXTINF:4,\nb.ts\n#EXT-X-ENDLIST")
+        t.serveText(playlistUrl, segmentPlaylist(5))
+        serveSegments(t, 5)
         val id = hlsTask()
         executor(t).run(id)
+
+        assertEquals(COMPLETED, store.statusOf(id))
+        assertArrayEquals(expectedConcat(5), File(store.get(id)!!.finalUri!!).readBytes())
+        assertTrue(!File(dir, "tmp/$id/segments").exists()) // folder segmen dibersihkan
+        assertEquals(expectedConcat(5).size.toLong(), store.progress[id]!!.second)
+    }
+
+    @Test fun `playlist banyak segmen terenkripsi didekripsi`() = runBlocking {
+        val key = ByteArray(16) { (it * 3 + 1).toByte() }
+        val hlsKey = id.yomi.app.download.hls.HlsKey("AES-128", "https://cdn.site/p/k.bin", null, null)
+        val t = RoutedHttpTransport()
+        t.serveText(playlistUrl, segmentPlaylist(3, "#EXT-X-KEY:METHOD=AES-128,URI=\"k.bin\"\n"))
+        t.serve("https://cdn.site/p/k.bin", key)
+        for (i in 0 until 3) {
+            val c = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding")
+            c.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(key, "AES"), javax.crypto.spec.IvParameterSpec(hlsKey.ivFor(i.toLong())))
+            t.serve("https://cdn.site/p/seg$i.ts", c.doFinal(segData(i)))
+        }
+        val id = hlsTask()
+        executor(t).run(id)
+
+        assertEquals(COMPLETED, store.statusOf(id))
+        assertArrayEquals(expectedConcat(3), File(store.get(id)!!.finalUri!!).readBytes())
+    }
+
+    @Test fun `segmen berupa PNG palsu digabung menjadi TS bersih`() = runBlocking {
+        val payloads = (0 until 4).map { FakePng.ts(20 + it, seed = it) }
+        val t = RoutedHttpTransport()
+        t.serveText(playlistUrl, segmentPlaylist(4))
+        for (i in 0 until 4) t.serve("https://cdn.site/p/seg$i.ts", FakePng.wrap(payloads[i], imageBytes = 500 + i, ffPadding = i % 2))
+        val id = hlsTask()
+        executor(t).run(id)
+
+        assertEquals(COMPLETED, store.statusOf(id))
+        assertArrayEquals(payloads.reduce { a, b -> a + b }, File(store.get(id)!!.finalUri!!).readBytes())
+    }
+
+    @Test fun `segmen PNG palsu yang rusak membuat task gagal dengan nomor segmen`() = runBlocking {
+        val t = RoutedHttpTransport()
+        t.serveText(playlistUrl, segmentPlaylist(2))
+        t.serve("https://cdn.site/p/seg0.ts", FakePng.wrap(FakePng.ts(10)))
+        t.serve("https://cdn.site/p/seg1.ts", FakePng.wrap(FakePng.ts(10), junk = 5000))
+        val id = hlsTask()
+        executor(t).run(id)
+
         assertEquals(FAILED, store.statusOf(id))
-        assertTrue(store.errorOf(id)!!.contains("2 segmen"))
+        assertTrue(store.errorOf(id)!!.contains("segmen 2"))
+        assertNull(store.get(id)!!.finalUri)
+    }
+
+    @Test fun `unduhan segmen dilanjutkan dari segmen yang sudah ada`() = runBlocking {
+        val t = RoutedHttpTransport()
+        t.serveText(playlistUrl, segmentPlaylist(4))
+        serveSegments(t, 4)
+        val id = hlsTask()
+        // segmen 0 dan 1 sudah ada dari sesi sebelumnya
+        val segDir = File(files.tempFile(store.get(id)!!).parentFile, "segments")
+        segDir.mkdirs()
+        File(segDir, "seg_00000").writeBytes(segData(0))
+        File(segDir, "seg_00001").writeBytes(segData(1))
+        executor(t).run(id)
+
+        assertEquals(COMPLETED, store.statusOf(id))
+        assertArrayEquals(expectedConcat(4), File(store.get(id)!!.finalUri!!).readBytes())
+        val fetched = t.requests.map { it.url }.filter { it.contains("/seg") }.toSet()
+        assertEquals(setOf("https://cdn.site/p/seg2.ts", "https://cdn.site/p/seg3.ts"), fetched)
+    }
+
+    @Test fun `segmen hilang menjadi gagal dan file segmen dipertahankan`() = runBlocking {
+        val t = RoutedHttpTransport()
+        t.serveText(playlistUrl, segmentPlaylist(3))
+        serveSegments(t, 3)
+        t.routes.remove("https://cdn.site/p/seg2.ts")
+        val id = hlsTask()
+        executor(t).run(id)
+
+        assertEquals(FAILED, store.statusOf(id))
+        assertTrue(store.errorOf(id)!!.contains("segmen 3"))
+        assertNull(store.get(id)!!.finalUri)
+    }
+
+    @Test fun `link segmen kedaluwarsa merencanakan ulang dari playlist baru`() = runBlocking {
+        val t = RoutedHttpTransport()
+        t.serveText("https://old.site/p/index.m3u8", segmentPlaylist(3))
+        for (i in 0 until 3) t.serve("https://old.site/p/seg$i.ts", segData(i))
+        t.serveText(playlistUrl, segmentPlaylist(3))
+        serveSegments(t, 3)
+        t.intercept = { spec -> if (spec.url.contains("old.site/p/seg")) FakeResponse(403, emptyMap(), ByteArray(0), null) else null }
+        val refreshed = AtomicInteger()
+        val id = hlsTask(url = "https://old.site/p/index.m3u8")
+        executor(t, linkSource = { refreshed.incrementAndGet(); LinkInfo(playlistUrl) }).run(id)
+
+        assertEquals(COMPLETED, store.statusOf(id))
+        assertEquals(1, refreshed.get())
+        assertArrayEquals(expectedConcat(3), File(store.get(id)!!.finalUri!!).readBytes())
     }
 
     @Test fun `playlist ditolak meminta link baru sekali`() = runBlocking {
