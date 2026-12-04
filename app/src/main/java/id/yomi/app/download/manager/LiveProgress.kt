@@ -43,6 +43,17 @@ class LiveProgress(
 
     fun speedBytesPerSec(taskId: Long): Long = entries[taskId]?.meter?.bytesPerSec() ?: 0L
 
+    /**
+     * Keadaan hidup satu task dalam satu pembacaan, atau null bila tidak ada pembaruan (belum mulai
+     * atau sudah selesai). Lebih segar daripada data database, dan memuat total perkiraan untuk HLS
+     * per segmen yang tidak disimpan di database.
+     */
+    fun snapshot(taskId: Long): LiveSnapshot? {
+        val entry = entries[taskId] ?: return null
+        val (done, total) = synchronized(entry) { entry.done to entry.total }
+        return LiveSnapshot(done, total, entry.meter.bytesPerSec(), etaSeconds(taskId))
+    }
+
     /** Perkiraan sisa waktu dalam detik; null bila ukuran atau kecepatan belum diketahui. */
     fun etaSeconds(taskId: Long): Long? {
         val entry = entries[taskId] ?: return null
@@ -55,3 +66,11 @@ class LiveProgress(
         if (entries.remove(taskId) != null) _version.update { it + 1 }
     }
 }
+
+/** Potret keadaan unduhan yang sedang berjalan. [bytesTotal] null bila ukuran belum diketahui. */
+data class LiveSnapshot(
+    val bytesDone: Long,
+    val bytesTotal: Long?,
+    val speedBytesPerSec: Long,
+    val etaSeconds: Long?,
+)

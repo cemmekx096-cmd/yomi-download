@@ -82,4 +82,35 @@ class LiveProgressTest {
         assertEquals(800L, l.speedBytesPerSec(1))
         assertEquals(0L, l.speedBytesPerSec(2))
     }
+
+    @Test fun `snapshot kosong bila belum ada data`() {
+        assertNull(live().snapshot(1))
+    }
+
+    @Test fun `snapshot memuat byte total kecepatan dan eta`() {
+        val l = live()
+        l.update(1, 0, 10_000)
+        now += 1000; l.update(1, 1000, 10_000)
+        val s = l.snapshot(1)!!
+        assertEquals(1000L, s.bytesDone)
+        assertEquals(10_000L, s.bytesTotal)
+        assertEquals(1000L, s.speedBytesPerSec)
+        assertEquals(9L, s.etaSeconds)
+    }
+
+    @Test fun `snapshot dengan total tidak diketahui`() {
+        val l = live()
+        l.update(1, 500, null)
+        val s = l.snapshot(1)!!
+        assertEquals(500L, s.bytesDone)
+        assertNull(s.bytesTotal)
+        assertNull(s.etaSeconds)
+    }
+
+    @Test fun `snapshot hilang setelah remove`() {
+        val l = live()
+        l.update(1, 5, 10)
+        l.remove(1)
+        assertNull(l.snapshot(1))
+    }
 }
