@@ -20,6 +20,7 @@ class LiveProgress(
         var lastDone = -1L
         var done = 0L
         var total: Long? = null
+        @Volatile var phase: String? = null
     }
 
     private val entries = ConcurrentHashMap<Long, Entry>()
@@ -41,6 +42,13 @@ class LiveProgress(
         _version.update { it + 1 }
     }
 
+    /** Fase yang sedang berjalan (contoh "Audio", "Video") untuk tugas multi-track; null untuk tugas biasa. */
+    fun setPhase(taskId: Long, phase: String?) {
+        val entry = entries.getOrPut(taskId) { Entry(SpeedMeter(windowMs, clock)) }
+        entry.phase = phase
+        _version.update { it + 1 }
+    }
+
     fun speedBytesPerSec(taskId: Long): Long = entries[taskId]?.meter?.bytesPerSec() ?: 0L
 
     /**
@@ -51,7 +59,7 @@ class LiveProgress(
     fun snapshot(taskId: Long): LiveSnapshot? {
         val entry = entries[taskId] ?: return null
         val (done, total) = synchronized(entry) { entry.done to entry.total }
-        return LiveSnapshot(done, total, entry.meter.bytesPerSec(), etaSeconds(taskId))
+        return LiveSnapshot(done, total, entry.meter.bytesPerSec(), etaSeconds(taskId), entry.phase)
     }
 
     /** Perkiraan sisa waktu dalam detik; null bila ukuran atau kecepatan belum diketahui. */
@@ -73,4 +81,6 @@ data class LiveSnapshot(
     val bytesTotal: Long?,
     val speedBytesPerSec: Long,
     val etaSeconds: Long?,
+    /** Fase tugas multi-track ("Audio", "Subtitle", "Video"), null untuk tugas biasa. */
+    val phase: String? = null,
 )

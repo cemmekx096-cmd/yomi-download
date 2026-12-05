@@ -50,6 +50,8 @@ class RoomTaskStore(
     override suspend fun markCompleted(id: Long, finalUri: String, sizeBytes: Long): Boolean =
         repo.markCompleted(id, finalUri, sizeBytes)
 
+    override suspend fun setWarning(id: Long, warning: String?) = tasks.setWarning(id, warning, clock())
+
     override suspend fun recoverInterrupted(): Int = repo.recoverInterrupted()
 
     override suspend fun delete(id: Long): DownloadTaskEntity? = repo.delete(id)

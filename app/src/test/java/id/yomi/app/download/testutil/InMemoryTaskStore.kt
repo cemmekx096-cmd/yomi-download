@@ -32,18 +32,20 @@ class InMemoryTaskStore : TaskStore {
         type: DownloadType = DownloadType.HTTP_RANGE,
         mediaUrl: String = "https://a.com/v.mp4",
         finalUri: String? = null,
+        extraTracks: String = "",
     ): Long = synchronized(lock) {
         val id = nextId++
         tasks[id] = DownloadTaskEntity(
             id = id, episodeId = "e$id", seriesId = seriesId, seriesTitle = "Judul", episodeLabel = "E$id",
             type = type, mediaUrl = mediaUrl, status = status, queueOrder = nextOrder++,
             seriesFolder = "Judul", fileName = "Judul - E$id.mp4", tempDir = "tmp/$id", outputExtension = "mp4",
-            finalUri = finalUri, createdAtMillis = 0, updatedAtMillis = 0,
+            finalUri = finalUri, extraTracks = extraTracks, createdAtMillis = 0, updatedAtMillis = 0,
         )
         id
     }
 
     fun statusOf(id: Long): DownloadStatus? = synchronized(lock) { tasks[id]?.status }
+    fun warningOf(id: Long): String? = synchronized(lock) { tasks[id]?.warningMessage }
     fun errorOf(id: Long): String? = synchronized(lock) { tasks[id]?.errorMessage }
     fun ids(): List<Long> = synchronized(lock) { tasks.keys.toList() }
 
@@ -73,6 +75,10 @@ class InMemoryTaskStore : TaskStore {
         tasks[id] = current.copy(status = DownloadStatus.COMPLETED, finalUri = finalUri, bytesDone = sizeBytes, bytesTotal = sizeBytes)
         transitions += Triple(id, DownloadStatus.COMPLETED, null)
         true
+    }
+
+    override suspend fun setWarning(id: Long, warning: String?) {
+        synchronized(lock) { tasks[id]?.let { tasks[id] = it.copy(warningMessage = warning) } }
     }
 
     override suspend fun savePlan(id: Long, plan: DownloadPlan) {

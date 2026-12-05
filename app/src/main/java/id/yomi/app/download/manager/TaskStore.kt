@@ -26,6 +26,9 @@ interface TaskStore {
 
     suspend fun markCompleted(id: Long, finalUri: String, sizeBytes: Long): Boolean
 
+    /** Menyimpan peringatan yang tidak menggagalkan task (contoh: subtitle mati). Null menghapusnya. */
+    suspend fun setWarning(id: Long, warning: String?)
+
     /** Menyimpan rencana potongan baru (menggantikan yang lama) beserta validator dan dukungan resume. */
     suspend fun savePlan(id: Long, plan: DownloadPlan)
 
