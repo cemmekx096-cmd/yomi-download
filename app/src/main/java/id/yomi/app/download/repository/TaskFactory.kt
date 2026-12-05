@@ -7,7 +7,10 @@ import id.yomi.app.download.db.entity.DownloadTaskEntity
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
 import id.yomi.app.download.storage.FileNameSanitizer
+import id.yomi.app.download.model.TrackKind
 import id.yomi.app.download.storage.StoragePaths
+import id.yomi.app.download.tracks.ExtraTrackCodec
+import id.yomi.app.download.tracks.TrackSpec
 
 /**
  * Permintaan membuat satu task unduhan, sudah berupa nilai biasa (belum bentuk database).
@@ -29,6 +32,8 @@ data class NewTask(
     val videoVariantId: String? = null,
     val audioIds: List<String> = emptyList(),
     val subtitleIds: List<String> = emptyList(),
+    /** Audio dan/atau subtitle yang diunduh bersama video (maksimal satu per jenis). Tanpa VIDEO. */
+    val extraTracks: List<TrackSpec> = emptyList(),
     /** Ekstensi hasil akhir, contoh "mp4", "mkv", "ts". */
     val outputExtension: String,
     /** Null berarti pakai Lokasi penyimpanan di pengaturan. */
@@ -56,6 +61,10 @@ object TaskFactory {
         require(newTask.episodeId.isNotBlank()) { "episodeId tidak boleh kosong" }
         require(newTask.seriesId.isNotBlank()) { "seriesId tidak boleh kosong" }
         require(newTask.mediaUrl.isNotBlank()) { "mediaUrl tidak boleh kosong" }
+        require(newTask.extraTracks.none { it.kind == TrackKind.VIDEO }) { "extraTracks tidak boleh berisi video" }
+        require(newTask.extraTracks.map { it.kind }.let { it.size == it.toSet().size }) {
+            "extraTracks hanya boleh satu per jenis"
+        }
         return DownloadTaskEntity(
             episodeId = newTask.episodeId,
             seriesId = newTask.seriesId,
@@ -73,6 +82,7 @@ object TaskFactory {
             videoVariantId = newTask.videoVariantId,
             audioIds = StringListCodec.encode(newTask.audioIds),
             subtitleIds = StringListCodec.encode(newTask.subtitleIds),
+            extraTracks = ExtraTrackCodec.encode(newTask.extraTracks),
             status = if (newTask.startImmediately) DownloadStatus.QUEUED else DownloadStatus.PAUSED,
             queueOrder = queueOrder,
             destinationRootUri = newTask.destinationRootUri,

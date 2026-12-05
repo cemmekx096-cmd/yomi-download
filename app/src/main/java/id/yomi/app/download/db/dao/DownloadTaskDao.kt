@@ -52,6 +52,10 @@ interface DownloadTaskDao {
     @Query("UPDATE download_tasks SET status = :status, errorMessage = :error, updatedAtMillis = :now WHERE id = :id")
     suspend fun setStatus(id: Long, status: DownloadStatus, error: String?, now: Long)
 
+    /** [warning] null menghapus peringatan. */
+    @Query("UPDATE download_tasks SET warningMessage = :warning, updatedAtMillis = :now WHERE id = :id")
+    suspend fun setWarning(id: Long, warning: String?, now: Long)
+
     @Query("UPDATE download_tasks SET queueOrder = :order, updatedAtMillis = :now WHERE id = :id")
     suspend fun setQueueOrder(id: Long, order: Long, now: Long)
 

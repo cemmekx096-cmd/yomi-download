@@ -5,6 +5,8 @@ import id.yomi.app.download.db.HeaderCodec
 import id.yomi.app.download.db.StringListCodec
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.model.TrackKind
+import id.yomi.app.download.tracks.TrackSpec
 import id.yomi.app.download.storage.StoragePaths
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -153,6 +155,35 @@ class TaskFactoryTest {
             TaskFactory.build(blank, paths(blank), 1L, 1L)
             fail("seharusnya melempar IllegalArgumentException")
         } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test
+    fun `track tambahan dikodekan dan bisa dibaca kembali`() {
+        val audio = TrackSpec(TrackKind.AUDIO, "https://a.com/a.m3u8", true, "ts")
+        val sub = TrackSpec(TrackKind.SUBTITLE, "https://a.com/s.srt", false, "srt")
+        val entity = build(newTask().copy(extraTracks = listOf(audio, sub)))
+        assertEquals(listOf(audio, sub), entity.extraTrackList())
+    }
+
+    @Test
+    fun `tanpa track tambahan kolomnya kosong dan tanpa peringatan`() {
+        val entity = build()
+        assertEquals("", entity.extraTracks)
+        assertTrue(entity.extraTrackList().isEmpty())
+        assertNull(entity.warningMessage)
+    }
+
+    @Test
+    fun `track tambahan berisi video atau ganda ditolak`() {
+        val video = TrackSpec(TrackKind.VIDEO, "https://a.com/v.mp4", false, "mp4")
+        val sub = TrackSpec(TrackKind.SUBTITLE, "https://a.com/s.srt", false, "srt")
+        for (bad in listOf(listOf(video), listOf(sub, sub))) {
+            try {
+                build(newTask().copy(extraTracks = bad))
+                fail("seharusnya melempar")
+            } catch (_: IllegalArgumentException) {
+            }
         }
     }
 }

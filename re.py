@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-make_batch14.py
-Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 14 (parser M3U8, tahap D3).
+make_batch21.py
+Membuat folder dan file kosong (hanya baris `package ...`) untuk Batch 21 (tugas multi-track: video, audio, subtitle).
 File yang sudah ada TIDAK PERNAH ditimpa.
 
 Jalankan dari akar repo (folder yang berisi settings.gradle.kts):
-    python3 make_batch14.py --dry    # lihat dulu apa yang akan dibuat
-    python3 make_batch14.py          # buat
+    python3 make_batch21.py --dry    # lihat dulu apa yang akan dibuat
+    python3 make_batch21.py          # buat
 """
 import os
 import sys
@@ -16,13 +16,14 @@ MAIN = "app/src/main/java/id/yomi/app"
 TEST = "app/src/test/java/id/yomi/app"
 
 FILES = [
-    (MAIN, "download/hls/M3u8Models.kt"),
-    (MAIN, "download/hls/AttributeList.kt"),
-    (MAIN, "download/hls/UrlResolver.kt"),
-    (MAIN, "download/hls/M3u8Parser.kt"),
-    (TEST, "download/hls/AttributeListTest.kt"),
-    (TEST, "download/hls/UrlResolverTest.kt"),
-    (TEST, "download/hls/M3u8ParserTest.kt"),
+    (MAIN, "download/tracks/TaggedLinks.kt"),
+    (MAIN, "download/tracks/TrackPlan.kt"),
+    (MAIN, "download/tracks/TrackFailurePolicy.kt"),
+    (MAIN, "download/tracks/MultiTrackProgress.kt"),
+    (TEST, "download/tracks/TaggedLinkParserTest.kt"),
+    (TEST, "download/tracks/TrackPlannerTest.kt"),
+    (TEST, "download/tracks/TrackFailurePolicyTest.kt"),
+    (TEST, "download/tracks/MultiTrackProgressTest.kt"),
 ]
 
 

@@ -8,6 +8,8 @@ import id.yomi.app.download.db.HeaderCodec
 import id.yomi.app.download.db.StringListCodec
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.tracks.ExtraTrackCodec
+import id.yomi.app.download.tracks.TrackSpec
 
 /**
  * Satu unduhan (satu episode). Tabel ini sengaja berdiri sendiri: judul dan nomor episode disalin
@@ -54,6 +56,11 @@ data class DownloadTaskEntity(
     val audioIds: String = "",
     /** Daftar id subtitle dikodekan oleh StringListCodec. Pakai [subtitleIdList]. */
     val subtitleIds: String = "",
+    /**
+     * Track tambahan (satu audio dan/atau satu subtitle) yang diunduh bersama video, dikodekan oleh
+     * ExtraTrackCodec. Kosong untuk unduhan biasa. Pakai [extraTrackList].
+     */
+    val extraTracks: String = "",
 
     // --- keadaan dan antrean ---
     val status: DownloadStatus = DownloadStatus.QUEUED,
@@ -61,6 +68,8 @@ data class DownloadTaskEntity(
     val queueOrder: Long,
     val retryCount: Int = 0,
     val errorMessage: String? = null,
+    /** Peringatan yang tidak menggagalkan task (contoh: link subtitle mati). Null bila tidak ada. */
+    val warningMessage: String? = null,
 
     // --- tujuan (dihitung sekali saat dibuat) ---
     /** Null berarti pakai Lokasi penyimpanan di pengaturan. */
@@ -95,4 +104,6 @@ data class DownloadTaskEntity(
     fun audioIdList(): List<String> = StringListCodec.decode(audioIds)
 
     fun subtitleIdList(): List<String> = StringListCodec.decode(subtitleIds)
+
+    fun extraTrackList(): List<TrackSpec> = ExtraTrackCodec.decode(extraTracks)
 }
