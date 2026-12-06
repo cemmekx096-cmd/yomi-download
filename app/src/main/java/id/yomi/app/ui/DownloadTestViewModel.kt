@@ -12,9 +12,9 @@ import androidx.lifecycle.viewModelScope
 import id.yomi.app.App
 import id.yomi.app.download.manager.EngineConfig
 import id.yomi.app.download.manager.EngineSettings
+import id.yomi.app.download.manager.TestInputBuilder
+import id.yomi.app.download.manager.TestInputResult
 import id.yomi.app.download.manager.TestMode
-import id.yomi.app.download.manager.TestTaskBuilder
-import id.yomi.app.download.manager.TestTaskResult
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.progress.DownloadFormat
 import id.yomi.app.download.progress.SpeedLimitParse
@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Penghubung layar uji unduhan ke mesin. Semua logika (membaca isian, menyusun baris) ada di
- * TestTaskBuilder, TestRows, dan DownloadFormat yang sudah teruji; kelas ini hanya menyimpan isian
+ * TestInputBuilder, TestRows, dan DownloadFormat yang sudah teruji; kelas ini hanya menyimpan isian
  * layar dan meneruskan perintah. Pengaturan uji hanya berlaku selama app hidup (belum disimpan).
  */
 class DownloadTestViewModel(app: Application) : AndroidViewModel(app) {
@@ -80,13 +80,13 @@ class DownloadTestViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------ aksi
     fun addDownload() {
-        when (val result = TestTaskBuilder.build(urlText, headersText, mode, System.currentTimeMillis())) {
-            is TestTaskResult.Invalid -> message = result.message
-            is TestTaskResult.Ok -> {
+        when (val result = TestInputBuilder.build(urlText, headersText, mode, System.currentTimeMillis())) {
+            is TestInputResult.Invalid -> message = result.message
+            is TestInputResult.Ok -> {
                 message = null
                 viewModelScope.launch {
                     try {
-                        engine.add(result.task)
+                        result.tasks.forEach { engine.add(it) }
                         urlText = ""
                     } catch (e: CancellationException) {
                         throw e
@@ -103,6 +103,9 @@ class DownloadTestViewModel(app: Application) : AndroidViewModel(app) {
     fun resume(id: Long) = launchCommand { engine.manager.resume(id) }
     fun retry(id: Long) = launchCommand { engine.manager.retry(id) }
     fun cancel(id: Long) = launchCommand { engine.manager.cancel(id) }
+
+    /** Pilihan "Lanjut tanpa audio/subtitle" untuk tugas yang dijeda menunggu keputusan. */
+    fun continueWithout(id: Long) = launchCommand { engine.manager.continueWithoutTrack(id) }
 
     /** Menghapus baris yang sudah selesai dari daftar. File hasil di penyimpanan tidak dihapus. */
     fun clearFinished() {

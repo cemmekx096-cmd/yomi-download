@@ -74,6 +74,7 @@ fun DownloadTestScreen(vm: DownloadTestViewModel = viewModel()) {
                     onResume = { vm.resume(row.id) },
                     onRetry = { vm.retry(row.id) },
                     onCancel = { vm.cancel(row.id) },
+                    onSkipTrack = { vm.continueWithout(row.id) },
                 )
             }
             item {
@@ -95,7 +96,9 @@ private fun InputCard(vm: DownloadTestViewModel) {
                 value = vm.urlText,
                 onValueChange = { vm.urlText = it },
                 label = { Text("Link (.mp4 atau .m3u8)") },
-                singleLine = true,
+                supportingText = { Text("Atau beberapa baris bertanda, contoh 01_v:link, 01_a:link, 01_s:link: satu id menjadi satu tugas.") },
+                minLines = 1,
+                maxLines = 6,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

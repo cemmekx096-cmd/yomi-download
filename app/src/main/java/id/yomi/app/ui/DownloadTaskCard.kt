@@ -26,6 +26,7 @@ fun DownloadTaskCard(
     onResume: () -> Unit,
     onRetry: () -> Unit,
     onCancel: () -> Unit,
+    onSkipTrack: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -65,6 +66,15 @@ fun DownloadTaskCard(
                     Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
+            row.question?.let { question ->
+                Text(question, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+            }
+            row.pauseNote?.let { note ->
+                Text(note, style = MaterialTheme.typography.bodySmall)
+            }
+            row.warning?.let { warning ->
+                Text("Peringatan: $warning", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
             row.savedTo?.let { path ->
                 SelectionContainer {
                     Text("Tersimpan: $path", style = MaterialTheme.typography.bodySmall)
@@ -73,7 +83,8 @@ fun DownloadTaskCard(
             if (row.canPause || row.canResume || row.canRetry || row.canCancel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (row.canPause) TextButton(onClick = onPause) { Text("Jeda") }
-                    if (row.canResume) TextButton(onClick = onResume) { Text("Lanjut") }
+                    row.skipLabel?.let { label -> TextButton(onClick = onSkipTrack) { Text(label) } }
+                    if (row.canResume) TextButton(onClick = onResume) { Text(row.resumeLabel) }
                     if (row.canRetry) TextButton(onClick = onRetry) { Text("Coba lagi") }
                     if (row.canCancel) TextButton(onClick = onCancel) { Text("Batal") }
                 }

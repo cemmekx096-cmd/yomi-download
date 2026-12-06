@@ -2,6 +2,7 @@
 package id.yomi.app.download.manager
 
 import id.yomi.app.download.model.DownloadStatus
+import id.yomi.app.download.tracks.TrackFailurePolicy
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,21 @@ class DownloadTaskManager(
 
     suspend fun retry(id: Long) = requeue(id, from = DownloadStatus.FAILED)
 
+    /**
+     * Pilihan pengguna "Lanjut tanpa audio/subtitle" untuk task yang dijeda menunggu keputusan:
+     * track yang bermasalah dibuang dari task (peringatan tercatat) lalu task dilanjutkan.
+     * False bila task tidak ada, tidak sedang dijeda, atau tidak sedang menunggu keputusan.
+     */
+    suspend fun continueWithoutTrack(id: Long): Boolean {
+        val task = store.get(id) ?: return false
+        if (task.status != DownloadStatus.PAUSED) return false
+        val kind = task.pendingDecisionKind() ?: return false
+        store.dropExtraTrack(id, kind, TrackFailurePolicy.skippedText(kind))
+        log("lanjut tanpa $kind: #$id")
+        requeue(id, from = DownloadStatus.PAUSED)
+        return true
+    }
+
     /** Hentikan, hapus task, file sementara, dan file hasil bila ada. Task yang sudah selesai tidak disentuh. */
     suspend fun cancel(id: Long) {
         val current = store.get(id)
@@ -90,8 +106,12 @@ class DownloadTaskManager(
             .forEach { pause(it.id) }
     }
 
+    /** Melanjutkan semua task yang dijeda, kecuali yang menunggu pilihan pengguna soal audio atau subtitle. */
     suspend fun resumeAll() {
-        store.schedulable().filter { it.status == DownloadStatus.PAUSED }.forEach { requeue(it.id, DownloadStatus.PAUSED) }
+        store.schedulable()
+            .filter { it.status == DownloadStatus.PAUSED }
+            .filter { store.get(it.id)?.pendingDecision == null }
+            .forEach { requeue(it.id, DownloadStatus.PAUSED) }
     }
 
     suspend fun cancelAll() {
