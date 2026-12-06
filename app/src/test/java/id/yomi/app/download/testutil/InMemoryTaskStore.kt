@@ -11,6 +11,7 @@ import id.yomi.app.download.manager.TaskFiles
 import id.yomi.app.download.manager.TaskStore
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.model.TrackKind
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -45,6 +46,8 @@ class InMemoryTaskStore : TaskStore {
     }
 
     fun statusOf(id: Long): DownloadStatus? = synchronized(lock) { tasks[id]?.status }
+    fun pendingOf(id: Long): TrackKind? = synchronized(lock) { tasks[id]?.pendingDecisionKind() }
+    fun extraOf(id: Long): String? = synchronized(lock) { tasks[id]?.extraTracks }
     fun warningOf(id: Long): String? = synchronized(lock) { tasks[id]?.warningMessage }
     fun errorOf(id: Long): String? = synchronized(lock) { tasks[id]?.errorMessage }
     fun ids(): List<Long> = synchronized(lock) { tasks.keys.toList() }
@@ -79,6 +82,16 @@ class InMemoryTaskStore : TaskStore {
 
     override suspend fun setWarning(id: Long, warning: String?) {
         synchronized(lock) { tasks[id]?.let { tasks[id] = it.copy(warningMessage = warning) } }
+    }
+
+    override suspend fun setPendingDecision(id: Long, kind: TrackKind?) {
+        synchronized(lock) { tasks[id]?.let { tasks[id] = it.copy(pendingDecision = kind?.name) } }
+    }
+
+    override suspend fun dropExtraTrack(id: Long, kind: TrackKind, warning: String): Boolean = synchronized(lock) {
+        val current = tasks[id] ?: return false
+        tasks[id] = current.withoutExtraTrack(kind, warning, 0L)
+        current.extraTrackList().any { it.kind == kind }
     }
 
     override suspend fun savePlan(id: Long, plan: DownloadPlan) {

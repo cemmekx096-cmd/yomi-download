@@ -5,6 +5,7 @@ import id.yomi.app.download.db.entity.DownloadTaskEntity
 import id.yomi.app.download.http.DownloadPlan
 import id.yomi.app.download.http.ResumeState
 import id.yomi.app.download.model.DownloadStatus
+import id.yomi.app.download.model.TrackKind
 import java.io.File
 
 /**
@@ -28,6 +29,15 @@ interface TaskStore {
 
     /** Menyimpan peringatan yang tidak menggagalkan task (contoh: subtitle mati). Null menghapusnya. */
     suspend fun setWarning(id: Long, warning: String?)
+
+    /** Menandai task menunggu keputusan pengguna soal track [kind] (AUDIO atau SUBTITLE); null = tidak menunggu. */
+    suspend fun setPendingDecision(id: Long, kind: TrackKind?)
+
+    /**
+     * Membuang track tambahan [kind] dari task, mengosongkan keputusan menunggu, dan mencatat [warning]
+     * bila track itu memang ada. True bila ada track yang dibuang. Status task tidak diubah.
+     */
+    suspend fun dropExtraTrack(id: Long, kind: TrackKind, warning: String): Boolean
 
     /** Menyimpan rencana potongan baru (menggantikan yang lama) beserta validator dan dukungan resume. */
     suspend fun savePlan(id: Long, plan: DownloadPlan)

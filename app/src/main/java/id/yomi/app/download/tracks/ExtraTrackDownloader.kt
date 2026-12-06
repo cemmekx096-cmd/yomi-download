@@ -42,6 +42,11 @@ fun interface ExtraProgress {
     fun onProgress(done: Long, total: Long?)
 }
 
+/** Pengunduh satu track tambahan; antarmuka ini membuat penyusun tugas bisa dites tanpa jaringan. */
+fun interface ExtraFetcher {
+    suspend fun download(spec: TrackSpec, headers: Map<String, String>, target: File, progress: ExtraProgress): ExtraResult
+}
+
 /**
  * Mengunduh satu track tambahan (audio atau subtitle) ke satu file, dengan satu koneksi. Link
  * langsung (file) diunduh lewat [HttpRangeDownloader]; link m3u8 direncanakan dulu lewat [HlsPlanner]
@@ -58,8 +63,8 @@ class ExtraTrackDownloader(
     private val policy: RetryPolicy = RetryPolicy(),
     private val sleeper: suspend (Long) -> Unit = { delay(it) },
     private val log: (String) -> Unit = {},
-) {
-    suspend fun download(spec: TrackSpec, headers: Map<String, String>, target: File, progress: ExtraProgress): ExtraResult {
+) : ExtraFetcher {
+    override suspend fun download(spec: TrackSpec, headers: Map<String, String>, target: File, progress: ExtraProgress): ExtraResult {
         val start = LinkInfo(spec.url, headers)
         if (!spec.hls) return downloadFile(start, target, progress)
         val planner = HlsPlanner(transport, log = log)

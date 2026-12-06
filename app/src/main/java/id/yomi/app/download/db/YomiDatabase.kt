@@ -29,7 +29,7 @@ import id.yomi.app.download.db.entity.TrackTaskEntity
         TrackTaskEntity::class,
         PartStateEntity::class,
     ],
-    version = 1,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

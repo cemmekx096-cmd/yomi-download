@@ -52,6 +52,15 @@ class RoomTaskStore(
 
     override suspend fun setWarning(id: Long, warning: String?) = tasks.setWarning(id, warning, clock())
 
+    override suspend fun setPendingDecision(id: Long, kind: TrackKind?) = tasks.setPendingDecision(id, kind?.name, clock())
+
+    override suspend fun dropExtraTrack(id: Long, kind: TrackKind, warning: String): Boolean = db.withTransaction {
+        val current = tasks.get(id) ?: return@withTransaction false
+        val existed = current.extraTrackList().any { it.kind == kind }
+        tasks.update(current.withoutExtraTrack(kind, warning, clock()))
+        existed
+    }
+
     override suspend fun recoverInterrupted(): Int = repo.recoverInterrupted()
 
     override suspend fun delete(id: Long): DownloadTaskEntity? = repo.delete(id)

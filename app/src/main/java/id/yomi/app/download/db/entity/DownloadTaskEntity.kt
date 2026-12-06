@@ -8,6 +8,7 @@ import id.yomi.app.download.db.HeaderCodec
 import id.yomi.app.download.db.StringListCodec
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.model.TrackKind
 import id.yomi.app.download.tracks.ExtraTrackCodec
 import id.yomi.app.download.tracks.TrackSpec
 
@@ -70,6 +71,11 @@ data class DownloadTaskEntity(
     val errorMessage: String? = null,
     /** Peringatan yang tidak menggagalkan task (contoh: link subtitle mati). Null bila tidak ada. */
     val warningMessage: String? = null,
+    /**
+     * Nama [TrackKind] (AUDIO atau SUBTITLE) bila task dijeda menunggu pengguna memutuskan apakah
+     * lanjut tanpa track itu; null bila tidak menunggu. Pakai [pendingDecisionKind].
+     */
+    val pendingDecision: String? = null,
 
     // --- tujuan (dihitung sekali saat dibuat) ---
     /** Null berarti pakai Lokasi penyimpanan di pengaturan. */
@@ -106,4 +112,21 @@ data class DownloadTaskEntity(
     fun subtitleIdList(): List<String> = StringListCodec.decode(subtitleIds)
 
     fun extraTrackList(): List<TrackSpec> = ExtraTrackCodec.decode(extraTracks)
+
+    /**
+     * Salinan task tanpa track tambahan [kind]: track dibuang, keputusan menunggu dikosongkan, dan
+     * [warning] dicatat bila track itu memang ada. Bila tidak ada, hanya keputusan menunggu yang dikosongkan.
+     */
+    fun withoutExtraTrack(kind: TrackKind, warning: String, nowMillis: Long): DownloadTaskEntity {
+        val existed = extraTrackList().any { it.kind == kind }
+        return copy(
+            extraTracks = ExtraTrackCodec.without(extraTracks, kind),
+            pendingDecision = null,
+            warningMessage = if (existed) warning else warningMessage,
+            updatedAtMillis = nowMillis,
+        )
+    }
+
+    /** Jenis track yang menunggu keputusan pengguna, atau null (juga bila isi kolom tidak dikenal). */
+    fun pendingDecisionKind(): TrackKind? = TrackKind.entries.firstOrNull { it.name == pendingDecision }
 }

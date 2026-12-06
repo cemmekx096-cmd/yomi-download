@@ -28,6 +28,9 @@ object ExtraTrackCodec {
         "$letter$SEP${if (t.hls) 'h' else 'f'}$SEP${t.extension}$SEP${t.url}"
     }
 
+    /** Hasil pengodean ulang tanpa track berjenis [kind]. Baris rusak ikut terbuang; urutan sisanya tetap. */
+    fun without(text: String?, kind: TrackKind): String = encode(decode(text).filter { it.kind != kind })
+
     /** Toleran: baris rusak dilewati (data lama atau terpotong), bukan melempar galat. */
     fun decode(text: String?): List<TrackSpec> {
         if (text.isNullOrEmpty()) return emptyList()

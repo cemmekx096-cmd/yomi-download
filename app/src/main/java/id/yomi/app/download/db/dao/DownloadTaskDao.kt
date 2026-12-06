@@ -56,6 +56,10 @@ interface DownloadTaskDao {
     @Query("UPDATE download_tasks SET warningMessage = :warning, updatedAtMillis = :now WHERE id = :id")
     suspend fun setWarning(id: Long, warning: String?, now: Long)
 
+    /** [kind] adalah nama TrackKind; null berarti tidak menunggu keputusan. */
+    @Query("UPDATE download_tasks SET pendingDecision = :kind, updatedAtMillis = :now WHERE id = :id")
+    suspend fun setPendingDecision(id: Long, kind: String?, now: Long)
+
     @Query("UPDATE download_tasks SET queueOrder = :order, updatedAtMillis = :now WHERE id = :id")
     suspend fun setQueueOrder(id: Long, order: Long, now: Long)
 

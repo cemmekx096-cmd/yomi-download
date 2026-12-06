@@ -5,22 +5,27 @@ import id.yomi.app.download.model.TrackKind
 import id.yomi.app.download.retry.DownloadError
 import id.yomi.app.download.retry.ErrorKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackFailurePolicyTest {
+    private val problems = listOf(
+        ErrorKind.NOT_FOUND, ErrorKind.LINK_EXPIRED, ErrorKind.CLIENT_ERROR, ErrorKind.SERVER_ERROR,
+        ErrorKind.NETWORK, ErrorKind.TIMEOUT, ErrorKind.RATE_LIMITED, ErrorKind.UNKNOWN,
+    )
 
-    @Test fun `link subtitle mati hanya peringatan`() {
-        for (kind in listOf(ErrorKind.NOT_FOUND, ErrorKind.LINK_EXPIRED, ErrorKind.CLIENT_ERROR, ErrorKind.SERVER_ERROR, ErrorKind.NETWORK, ErrorKind.TIMEOUT, ErrorKind.RATE_LIMITED, ErrorKind.UNKNOWN)) {
-            assertEquals("$kind", TrackOutcome.WARN_AND_CONTINUE, TrackFailurePolicy.decide(TrackKind.SUBTITLE, kind))
+    @Test fun `audio dan subtitle bermasalah menanyakan pengguna`() {
+        for (track in listOf(TrackKind.AUDIO, TrackKind.SUBTITLE)) {
+            for (kind in problems) {
+                assertEquals("$track $kind", TrackOutcome.ASK_USER, TrackFailurePolicy.decide(track, kind))
+            }
         }
     }
 
-    @Test fun `video dan audio gagal menggagalkan tugas`() {
-        for (track in listOf(TrackKind.VIDEO, TrackKind.AUDIO)) {
-            for (kind in listOf(ErrorKind.NOT_FOUND, ErrorKind.LINK_EXPIRED, ErrorKind.NETWORK, ErrorKind.UNKNOWN)) {
-                assertEquals("$track $kind", TrackOutcome.FAIL_TASK, TrackFailurePolicy.decide(track, kind))
-            }
+    @Test fun `video gagal menggagalkan tugas`() {
+        for (kind in problems) {
+            assertEquals("$kind", TrackOutcome.FAIL_TASK, TrackFailurePolicy.decide(TrackKind.VIDEO, kind))
         }
     }
 
@@ -30,26 +35,32 @@ class TrackFailurePolicyTest {
         }
     }
 
-    @Test fun `pembatalan tidak pernah menjadi peringatan`() {
+    @Test fun `pembatalan tidak pernah ditanyakan`() {
         for (track in TrackKind.entries) {
             assertEquals(TrackOutcome.FAIL_TASK, TrackFailurePolicy.decide(track, ErrorKind.CANCELLED))
         }
     }
 
-    @Test fun `teks peringatan menyebut jenis dan sebab`() {
-        val notFound = TrackFailurePolicy.warningText(TrackKind.SUBTITLE, DownloadError(ErrorKind.NOT_FOUND, "x", 404))
-        assertTrue(notFound, notFound.startsWith("Subtitle tidak terunduh"))
-        assertTrue(notFound, notFound.contains("404"))
-        assertTrue(notFound, notFound.contains("tetap berjalan"))
+    @Test fun `pertanyaan menyebut jenis sebab dan menawarkan lanjut`() {
+        val notFound = TrackFailurePolicy.askText(TrackKind.AUDIO, DownloadError(ErrorKind.NOT_FOUND, "x", 404))
+        assertEquals("Audio gagal diunduh: link mati (HTTP 404). Lanjutkan tanpa audio?", notFound)
 
-        val expired = TrackFailurePolicy.warningText(TrackKind.SUBTITLE, DownloadError(ErrorKind.LINK_EXPIRED, "x", 403))
-        assertTrue(expired, expired.contains("kedaluwarsa") && expired.contains("403"))
+        val expired = TrackFailurePolicy.askText(TrackKind.SUBTITLE, DownloadError(ErrorKind.LINK_EXPIRED, "x", 403))
+        assertEquals("Subtitle gagal diunduh: link kedaluwarsa atau ditolak server (HTTP 403). Lanjutkan tanpa subtitle?", expired)
 
-        val net = TrackFailurePolicy.warningText(TrackKind.SUBTITLE, DownloadError(ErrorKind.TIMEOUT, "x"))
-        assertTrue(net, net.contains("koneksi"))
+        val expiredNoCode = TrackFailurePolicy.askText(TrackKind.AUDIO, DownloadError(ErrorKind.LINK_EXPIRED, "x"))
+        assertFalse(expiredNoCode, expiredNoCode.contains("HTTP"))
 
-        val other = TrackFailurePolicy.warningText(TrackKind.SUBTITLE, DownloadError(ErrorKind.SERVER_ERROR, "Server error 500"))
+        for (e in listOf(ErrorKind.TIMEOUT, ErrorKind.NETWORK)) {
+            assertTrue(TrackFailurePolicy.askText(TrackKind.AUDIO, DownloadError(e, "x")).contains("koneksi gagal"))
+        }
+        val other = TrackFailurePolicy.askText(TrackKind.AUDIO, DownloadError(ErrorKind.SERVER_ERROR, "Server error 500"))
         assertTrue(other, other.contains("Server error 500"))
+    }
+
+    @Test fun `teks dilewati menyebut jenis`() {
+        assertEquals("Audio dilewati atas pilihanmu.", TrackFailurePolicy.skippedText(TrackKind.AUDIO))
+        assertEquals("Subtitle dilewati atas pilihanmu.", TrackFailurePolicy.skippedText(TrackKind.SUBTITLE))
     }
 
     @Test fun `teks gagal menyebut jenis track`() {

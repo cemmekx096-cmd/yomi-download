@@ -21,12 +21,17 @@ import id.yomi.app.download.http.RangeResult
 import id.yomi.app.download.http.DownloadPlan
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.model.TrackKind
 import id.yomi.app.download.net.HttpTransport
 import id.yomi.app.download.retry.DownloadError
 import id.yomi.app.download.retry.ErrorKind
 import id.yomi.app.download.retry.RetryPolicy
+import id.yomi.app.download.tracks.ExtraFetcher
+import id.yomi.app.download.tracks.ExtraTrackDownloader
+import id.yomi.app.download.tracks.MultiTrackProgress
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +63,11 @@ fun interface LinkSource {
  * diunduh paralel ke folder segmen lalu digabung ([HlsSegmentDownloader], [SegmentStore]); yang ditolak
  * kebijakan ditandai gagal dengan pesan jelas. Gagal mengambil playlist karena jaringan tidak diulang otomatis;
  * pengguna bisa memakai Coba lagi. Link kedaluwarsa (401, 403, 410) pada playlist diminta ulang sekali.
+ *
+ * Task multi-track (kolom extraTracks terisi): audio dan subtitle diunduh dulu oleh [ExtraTracksRunner],
+ * lalu video seperti biasa dengan progres gabungan ([MultiTrackProgress]). Saat video dipindah ke folder
+ * judul, track tambahan ikut dipindah ke sebelahnya. Audio atau subtitle bermasalah menjeda task
+ * dengan pertanyaan (lihat TrackFailurePolicy).
  */
 class HttpTaskExecutor(
     private val store: TaskStore,
@@ -71,7 +81,15 @@ class HttpTaskExecutor(
     private val sleeper: suspend (Long) -> Unit = { delay(it) },
     private val flushIntervalMs: Long = 1_000L,
     private val log: (String) -> Unit = {},
+    extraFetcher: ExtraFetcher = ExtraTrackDownloader(transport, config, policy, sleeper, log),
 ) : TaskExecutor {
+
+    private val extras = ExtraTracksRunner(store, extraFetcher, live, log)
+
+    /** Progres gabungan task multi-track yang sedang berjalan, beserta nomor track video di dalamnya. */
+    private class MultiState(val tracker: MultiTrackProgress, val videoIndex: Int)
+
+    private val multi = ConcurrentHashMap<Long, MultiState>()
 
     override suspend fun run(taskId: Long) {
         val task = store.get(taskId) ?: return
@@ -80,10 +98,40 @@ class HttpTaskExecutor(
             return
         }
         try {
+            if (task.extraTrackList().isNotEmpty() && !prepareExtras(task)) return
             if (task.type.isHls) executeHls(task) else execute(task, LinkInfo(task.mediaUrl, task.headerMap())) { linkSource.refresh(task) }
         } finally {
+            multi.remove(taskId)
             live.remove(taskId)
         }
+    }
+
+    /** Mengunduh audio dan subtitle lebih dulu. False bila task sudah dijeda atau digagalkan. */
+    private suspend fun prepareExtras(task: DownloadTaskEntity): Boolean {
+        val dir = try {
+            files.tempFile(task).parentFile
+        } catch (e: IOException) {
+            null
+        }
+        if (dir == null) {
+            store.transition(task.id, DownloadStatus.FAILED, "Tidak bisa menyiapkan folder sementara.")
+            return false
+        }
+        val specs = task.extraTrackList()
+        val tracker = MultiTrackProgress(specs.map { it.kind } + TrackKind.VIDEO)
+        multi[task.id] = MultiState(tracker, specs.size)
+        return extras.run(task, dir, tracker)
+    }
+
+    /** Melaporkan progres video; untuk task multi-track digabung dengan track tambahan. */
+    private fun report(taskId: Long, done: Long, total: Long?) {
+        val state = multi[taskId]
+        if (state == null) {
+            live.update(taskId, done, total)
+            return
+        }
+        state.tracker.update(state.videoIndex, done, total)
+        live.update(taskId, state.tracker.bytesDone(), state.tracker.bytesTotal())
     }
 
     private suspend fun executeHls(task: DownloadTaskEntity) {
@@ -133,7 +181,7 @@ class HttpTaskExecutor(
 
             override fun onProgress(totalDone: Long, doneByChunk: Map<Int, Long>) {
                 buffer.progress(totalDone, doneByChunk)
-                live.update(taskId, totalDone, totalBytes.get())
+                report(taskId, totalDone, totalBytes.get())
             }
 
             override fun onRetry(error: DownloadError, attempt: Int, delayMs: Long) {
@@ -182,7 +230,7 @@ class HttpTaskExecutor(
         val listener = object : SegmentListener {
             override fun onProgress(doneSegments: Int, totalSegments: Int, bytesDone: Long, estimatedTotal: Long?) {
                 buffer.progress(bytesDone, emptyMap())
-                live.update(taskId, bytesDone, estimatedTotal)
+                report(taskId, bytesDone, estimatedTotal)
             }
 
             override fun onRetry(error: DownloadError, attempt: Int, delayMs: Long) {
@@ -246,6 +294,13 @@ class HttpTaskExecutor(
         }
     }
 
+    /** Memindahkan audio dan subtitle ke sebelah video; masalahnya hanya menjadi peringatan. */
+    private suspend fun attachExtras(task: DownloadTaskEntity, temp: File, finalFile: File) {
+        val dir = temp.parentFile ?: return
+        val problems = extras.finish(task, dir, finalFile)
+        if (problems.isNotEmpty()) store.setWarning(task.id, (listOfNotNull(task.warningMessage) + problems).joinToString(" "))
+    }
+
     /** Tidak bisa dibatalkan di tengah: file yang sudah dipindah harus tercatat selesai. */
     private suspend fun complete(task: DownloadTaskEntity, temp: File) = withContext(NonCancellable) {
         val finalFile = try {
@@ -254,6 +309,7 @@ class HttpTaskExecutor(
             store.transition(task.id, DownloadStatus.FAILED, "Gagal memindahkan file hasil: ${e.message}")
             return@withContext
         }
+        if (task.extraTrackList().isNotEmpty()) attachExtras(task, temp, finalFile)
         if (!store.markCompleted(task.id, finalFile.path, finalFile.length())) {
             log("task #${task.id}: markCompleted ditolak (mungkin dibatalkan bersamaan)")
             return@withContext

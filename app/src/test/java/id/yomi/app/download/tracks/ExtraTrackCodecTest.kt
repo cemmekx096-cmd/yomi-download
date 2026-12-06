@@ -73,5 +73,26 @@ class ExtraTrackCodecTest {
         assertEquals(TrackKind.AUDIO, back[0].kind)
         assertEquals(TrackKind.SUBTITLE, back[1].kind)
     }
-}
 
+    @Test
+    fun `without membuang hanya jenis yang diminta`() {
+        val text = ExtraTrackCodec.encode(listOf(audio, sub))
+        assertEquals(listOf(sub), ExtraTrackCodec.decode(ExtraTrackCodec.without(text, TrackKind.AUDIO)))
+        assertEquals(listOf(audio), ExtraTrackCodec.decode(ExtraTrackCodec.without(text, TrackKind.SUBTITLE)))
+    }
+
+    @Test
+    fun `without pada jenis yang tidak ada tidak mengubah apa pun`() {
+        val text = ExtraTrackCodec.encode(listOf(sub))
+        assertEquals(text, ExtraTrackCodec.without(text, TrackKind.AUDIO))
+        assertEquals("", ExtraTrackCodec.without("", TrackKind.AUDIO))
+        assertEquals("", ExtraTrackCodec.without(null, TrackKind.SUBTITLE))
+    }
+
+    @Test
+    fun `without semua jenis menghasilkan kosong`() {
+        val text = ExtraTrackCodec.encode(listOf(audio, sub))
+        val none = ExtraTrackCodec.without(ExtraTrackCodec.without(text, TrackKind.AUDIO), TrackKind.SUBTITLE)
+        assertEquals("", none)
+    }
+}
