@@ -30,5 +30,10 @@
             android:name=".download.service.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Menerima ketukan tombol di notifikasi (Jeda semua, Lanjut tanpa audio, dst.). -->
+        <receiver
+            android:name=".download.service.NoticeActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

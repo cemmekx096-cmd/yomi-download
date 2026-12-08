@@ -12,6 +12,7 @@ import id.yomi.app.download.net.OkHttpTransport
 import id.yomi.app.download.repository.DownloadRepository
 import id.yomi.app.download.repository.NewTask
 import id.yomi.app.download.repository.RoomTaskStore
+import id.yomi.app.download.service.AttentionNotifier
 import id.yomi.app.download.service.ServiceWatcher
 import id.yomi.app.download.storage.StorageManager
 import id.yomi.app.download.storage.StorageTaskFiles
@@ -30,7 +31,8 @@ import okhttp3.OkHttpClient
  * oleh App dan dibagi ke seluruh app.
  *
  * Mesin berjalan di scope milik app. Agar unduhan lanjut saat app ditutup, [ServiceWatcher]
- * menyalakan layanan foreground (DownloadService) tiap ada unduhan yang butuh jalan. Bila proses
+ * menyalakan layanan foreground (DownloadService) tiap ada unduhan yang butuh jalan, dan
+ * [AttentionNotifier] menampilkan notifikasi untuk unduhan yang butuh keputusan pengguna. Bila proses
  * dimatikan sistem, unduhan dilanjutkan saat app dibuka lagi.
  *
  * Belum terbukti sebelum build dan dicoba di HP: semua tipe di sini sudah teruji terpisah, tetapi
@@ -81,12 +83,20 @@ class DownloadEngine(context: Context) {
         log = { Log.d(TAG, it) },
     )
 
+    private val attentionNotifier = AttentionNotifier(
+        context = appContext,
+        tasks = repository.observeQueue(),
+        scope = scope,
+        log = { Log.d(TAG, it) },
+    )
+
     private val started = AtomicBoolean(false)
 
     /** Menyiapkan folder, memulihkan task yang terputus, lalu mulai mengisi slot. Aman dipanggil berulang. */
     fun start() {
         if (!started.compareAndSet(false, true)) return
         serviceWatcher.start()
+        attentionNotifier.start()
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { storage.ensureLayout(null) }

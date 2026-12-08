@@ -2,15 +2,13 @@
 package id.yomi.app.download.service
 
 import android.app.Notification
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.app.NotificationCompat
-import id.yomi.app.MainActivity
 
 /**
  * Membuat objek Notification dari isi yang sudah disusun logika murni ([ProgressNotice]).
- * Tidak ada keputusan di sini; hanya merakit tampilan Android. Tombol aksi menyusul di batch berikutnya.
+ * Tidak ada keputusan di sini; hanya merakit tampilan Android. Tombolnya (Jeda semua, Lanjut semua)
+ * menjalankan [NoticeCommand] lewat [NoticeActionReceiver].
  */
 class NotificationFactory(private val context: Context) {
 
@@ -23,23 +21,15 @@ class NotificationFactory(private val context: Context) {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(openAppIntent())
+            .setContentIntent(NoticeIntents.openApp(context))
         // Bar hanya saat ada unduhan; saat menunggu waktu henti, bar kosong tidak berguna.
         if (notice.canPauseAll) {
             builder.setProgress(100, notice.percent, notice.indeterminate)
+            builder.addAction(0, "Jeda semua", NoticeIntents.command(context, NoticeCommand.PauseAll))
+        }
+        if (notice.canResumeAll) {
+            builder.addAction(0, "Lanjut semua", NoticeIntents.command(context, NoticeCommand.ResumeAll))
         }
         return builder.build()
-    }
-
-    private fun openAppIntent(): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        return PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
     }
 }
