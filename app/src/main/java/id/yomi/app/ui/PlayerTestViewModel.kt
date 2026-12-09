@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.util.UnstableApi
+import java.io.File
+import id.yomi.app.player.PlayableFile
 import id.yomi.app.player.PlayerInput
 import id.yomi.app.player.PlayerInputResult
 import id.yomi.app.player.PlayerSources
@@ -39,6 +41,17 @@ class PlayerTestViewModel(app: Application) : AndroidViewModel(app) {
     fun playFile(uri: Uri) {
         message = null
         player.load(PlayerSources.local(uri.toString()), uri.lastPathSegment ?: "file")
+    }
+
+    /** Memutar file hasil unduhan (path biasa). Bila file hilang, tampil pesan dan tidak ada yang diputar. */
+    fun playPath(path: String) {
+        val problem = PlayableFile.problem(path, File(path).isFile)
+        if (problem != null) {
+            message = problem
+            return
+        }
+        message = null
+        player.load(PlayerSources.local(Uri.fromFile(File(path)).toString()), PlayableFile.titleOf(path))
     }
 
     override fun onCleared() {

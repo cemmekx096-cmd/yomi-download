@@ -27,6 +27,7 @@ fun DownloadTaskCard(
     onRetry: () -> Unit,
     onCancel: () -> Unit,
     onSkipTrack: () -> Unit,
+    onPlay: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -80,8 +81,9 @@ fun DownloadTaskCard(
                     Text("Tersimpan: $path", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (row.canPause || row.canResume || row.canRetry || row.canCancel) {
+            if (row.canPause || row.canResume || row.canRetry || row.canCancel || row.savedTo != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (row.savedTo != null) TextButton(onClick = onPlay) { Text("Putar") }
                     if (row.canPause) TextButton(onClick = onPause) { Text("Jeda") }
                     row.skipLabel?.let { label -> TextButton(onClick = onSkipTrack) { Text(label) } }
                     if (row.canResume) TextButton(onClick = onResume) { Text(row.resumeLabel) }

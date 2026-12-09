@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,15 @@ fun PlayerTestScreen(vm: PlayerTestViewModel = viewModel()) {
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    // Permintaan "putar file ini" dari kartu unduhan: diambil sekali lalu dikosongkan.
+    val pending by PendingPlay.file.collectAsStateWithLifecycle()
+    LaunchedEffect(pending) {
+        pending?.let { path ->
+            PendingPlay.file.value = null
+            vm.playPath(path)
+        }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

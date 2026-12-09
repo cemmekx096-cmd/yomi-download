@@ -35,6 +35,8 @@ import androidx.navigation.navArgument
 import id.yomi.app.ui.DetailScreen
 import id.yomi.app.ui.DownloadTestScreen
 import id.yomi.app.ui.HomeScreen
+import id.yomi.app.ui.PendingPlay
+import id.yomi.app.ui.PlayerTestScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
 private const val ROUTE_HOME = "home"
 private const val ROUTE_DOWNLOADS = "downloads"
+private const val ROUTE_PLAYER = "player"
 
 @Composable
 private fun AppNav() {
@@ -77,7 +80,7 @@ private fun AppNav() {
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     // Bar bawah hanya di dua tab utama; halaman detail memakai layar penuh seperti sebelumnya.
-    val showBar = route == ROUTE_HOME || route == ROUTE_DOWNLOADS
+    val showBar = route == ROUTE_HOME || route == ROUTE_DOWNLOADS || route == ROUTE_PLAYER
 
     Scaffold(
         bottomBar = {
@@ -95,6 +98,12 @@ private fun AppNav() {
                         icon = { Text("↓") },
                         label = { Text("Unduh") },
                     )
+                    NavigationBarItem(
+                        selected = route == ROUTE_PLAYER,
+                        onClick = { nav.goToTab(ROUTE_PLAYER) },
+                        icon = { Text("▶") },
+                        label = { Text("Putar") },
+                    )
                 }
             }
         },
@@ -108,7 +117,15 @@ private fun AppNav() {
                 HomeScreen(onOpen = { id -> nav.navigate("detail/$id") })
             }
             composable(ROUTE_DOWNLOADS) {
-                DownloadTestScreen()
+                DownloadTestScreen(
+                    onPlay = { path ->
+                        PendingPlay.file.value = path
+                        nav.goToTab(ROUTE_PLAYER)
+                    },
+                )
+            }
+            composable(ROUTE_PLAYER) {
+                PlayerTestScreen()
             }
             composable(
                 route = "detail/{id}",

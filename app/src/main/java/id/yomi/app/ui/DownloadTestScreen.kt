@@ -41,7 +41,7 @@ import id.yomi.app.download.manager.TestMode
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadTestScreen(vm: DownloadTestViewModel = viewModel()) {
+fun DownloadTestScreen(onPlay: (String) -> Unit, vm: DownloadTestViewModel = viewModel()) {
     val rows by vm.rows.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -75,6 +75,7 @@ fun DownloadTestScreen(vm: DownloadTestViewModel = viewModel()) {
                     onRetry = { vm.retry(row.id) },
                     onCancel = { vm.cancel(row.id) },
                     onSkipTrack = { vm.continueWithout(row.id) },
+                    onPlay = { row.savedTo?.let(onPlay) },
                 )
             }
             item {
