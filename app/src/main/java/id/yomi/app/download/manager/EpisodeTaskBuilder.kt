@@ -3,7 +3,9 @@ package id.yomi.app.download.manager
 
 import id.yomi.app.contract.StreamKind
 import id.yomi.app.download.model.DownloadType
+import id.yomi.app.download.model.TrackKind
 import id.yomi.app.download.repository.NewTask
+import id.yomi.app.download.tracks.TrackSpec
 
 /** Bahan untuk satu unduhan episode, sudah lepas dari kelas extension. */
 data class EpisodeDownloadInput(
@@ -23,6 +25,8 @@ data class EpisodeDownloadInput(
     val kind: StreamKind,
     /** Label kualitas video terpilih, contoh "720p"; dicatat sebagai id varian. */
     val quality: String?,
+    /** Link subtitle yang sudah siap diunduh (http, atau file:// salinan staging), atau null. */
+    val subtitleUrl: String? = null,
 )
 
 /**
@@ -50,7 +54,23 @@ object EpisodeTaskBuilder {
             mediaUrl = input.mediaUrl,
             headers = input.headers,
             videoVariantId = input.quality,
+            extraTracks = listOfNotNull(subtitleTrack(input.subtitleUrl)),
             outputExtension = if (hls) "ts" else TestTaskBuilder.extensionOf(path),
         )
+    }
+
+    private val SUBTITLE_EXTENSIONS = setOf("srt", "vtt", "ass", "ssa", "ttml")
+
+    /** Ekstensi subtitle dari link; bila tidak dikenali dipakai "srt". */
+    fun subtitleExtension(url: String): String {
+        val path = url.substringBefore('#').substringBefore('?')
+        val ext = path.substringAfterLast('/').substringAfterLast('.', "").lowercase()
+        return if (ext in SUBTITLE_EXTENSIONS) ext else "srt"
+    }
+
+    private fun subtitleTrack(url: String?): TrackSpec? {
+        val u = url?.trim().orEmpty()
+        if (u.isEmpty() || u.any { it == '\t' || it == '\n' || it == '\r' }) return null
+        return TrackSpec(TrackKind.SUBTITLE, u, hls = false, extension = subtitleExtension(u))
     }
 }

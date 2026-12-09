@@ -65,6 +65,7 @@ class ExtraTrackDownloader(
     private val log: (String) -> Unit = {},
 ) : ExtraFetcher {
     override suspend fun download(spec: TrackSpec, headers: Map<String, String>, target: File, progress: ExtraProgress): ExtraResult {
+        if (LocalFileLink.isLocal(spec.url)) return copyLocal(spec, target, progress)
         val start = LinkInfo(spec.url, headers)
         if (!spec.hls) return downloadFile(start, target, progress)
         val planner = HlsPlanner(transport, log = log)
@@ -75,6 +76,20 @@ class ExtraTrackDownloader(
             is HlsPlan.Failed -> ExtraResult.Failed(plan.error)
         }
     }
+
+    /** Track yang sudah ada di perangkat (subtitle dari extension): cukup disalin. */
+    private suspend fun copyLocal(spec: TrackSpec, target: File, progress: ExtraProgress): ExtraResult =
+        withContext(Dispatchers.IO) {
+            when (val r = LocalTrackFiles.copy(spec.url, target)) {
+                is LocalCopyResult.Copied -> {
+                    progress.onProgress(r.size, r.size)
+                    ExtraResult.Completed(r.size)
+                }
+                LocalCopyResult.Missing ->
+                    ExtraResult.Failed(DownloadError(ErrorKind.NOT_FOUND, "File track lokal tidak ditemukan"))
+                is LocalCopyResult.Failed -> ExtraResult.Failed(DownloadError.fromThrowable(r.error))
+            }
+        }
 
     private suspend fun downloadFile(link: LinkInfo, target: File, progress: ExtraProgress): ExtraResult {
         target.delete()

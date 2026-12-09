@@ -5,6 +5,7 @@ import id.yomi.app.contract.StreamKind
 import id.yomi.app.download.model.DownloadType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import id.yomi.app.download.model.TrackKind
 import org.junit.Test
 
 class EpisodeTaskBuilderTest {
@@ -14,6 +15,7 @@ class EpisodeTaskBuilderTest {
         kind: StreamKind = StreamKind.HLS,
         series: String = "Drama Bagus",
         episodeName: String = "Episode 3",
+        subtitleUrl: String? = null,
     ) = EpisodeDownloadInput(
         sourceKey = "kisskh",
         sourceName = "KissKH",
@@ -27,6 +29,7 @@ class EpisodeTaskBuilderTest {
         headers = mapOf("Referer" to "https://a.b/"),
         kind = kind,
         quality = "720p",
+        subtitleUrl = subtitleUrl,
     )
 
     @Test fun `HLS menjadi tugas HLS berekstensi ts`() {
@@ -68,5 +71,30 @@ class EpisodeTaskBuilderTest {
         val t = EpisodeTaskBuilder.build(input(series = "  ", episodeName = ""))
         assertEquals("Tanpa judul", t.seriesTitle)
         assertNull(t.episodeTitle)
+    }
+
+    @Test fun `tanpa subtitle tidak ada track tambahan`() {
+        assertEquals(emptyList<Any>(), EpisodeTaskBuilder.build(input()).extraTracks)
+    }
+
+    @Test fun `subtitle menjadi track tambahan dengan ekstensi dari link`() {
+        val t = EpisodeTaskBuilder.build(input(subtitleUrl = "file:///data/app/files/sub_staging/sub_1.vtt"))
+        assertEquals(1, t.extraTracks.size)
+        val s = t.extraTracks.first()
+        assertEquals(TrackKind.SUBTITLE, s.kind)
+        assertEquals("file:///data/app/files/sub_staging/sub_1.vtt", s.url)
+        assertEquals("vtt", s.extension)
+        assertEquals(false, s.hls)
+    }
+
+    @Test fun `ekstensi subtitle tidak dikenal menjadi srt`() {
+        assertEquals("srt", EpisodeTaskBuilder.subtitleExtension("https://a.b/sub?id=1"))
+        assertEquals("srt", EpisodeTaskBuilder.subtitleExtension("https://a.b/sub.txt"))
+        assertEquals("ass", EpisodeTaskBuilder.subtitleExtension("https://a.b/SUB.ASS?x=1"))
+    }
+
+    @Test fun `subtitle kosong atau berisi tab diabaikan`() {
+        assertEquals(0, EpisodeTaskBuilder.build(input(subtitleUrl = "  ")).extraTracks.size)
+        assertEquals(0, EpisodeTaskBuilder.build(input(subtitleUrl = "https://a.b/x\ty.srt")).extraTracks.size)
     }
 }

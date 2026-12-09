@@ -13,10 +13,14 @@ import id.yomi.app.App
 import id.yomi.app.Sources
 import id.yomi.app.download.manager.EpisodeDownloadInput
 import id.yomi.app.download.manager.EpisodeTaskBuilder
+import id.yomi.app.download.tracks.LocalTrackFiles
 import id.yomi.app.player.EpisodeResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.coroutines.launch
 
 class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
@@ -61,6 +65,16 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     playError = it.message
                     return@launch
                 }
+                val episodeKey = "${source.name.lowercase().replace(' ', '-')}/${episode.url}"
+                val subtitle = resolved.subtitleUrl?.let { raw ->
+                    withContext(Dispatchers.IO) {
+                        LocalTrackFiles.stage(
+                            raw, episodeKey,
+                            EpisodeTaskBuilder.subtitleExtension(raw),
+                            File(getApplication<App>().filesDir, "sub_staging"),
+                        )
+                    }
+                }
                 val input = EpisodeDownloadInput(
                     sourceKey = source.name.lowercase().replace(' ', '-'),
                     sourceName = source.name,
@@ -74,6 +88,7 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     headers = resolved.source.headers,
                     kind = resolved.source.kind,
                     quality = resolved.quality,
+                    subtitleUrl = subtitle,
                 )
                 try {
                     getApplication<App>().engine.add(EpisodeTaskBuilder.build(input))

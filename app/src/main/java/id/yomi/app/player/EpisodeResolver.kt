@@ -13,6 +13,8 @@ data class ResolvedEpisode(
     val subtitleCount: Int,
     /** Label kualitas video terpilih, contoh "720p" atau nama server. */
     val quality: String,
+    /** Link subtitle pertama yang ditawarkan video terpilih (bisa file:// dari extension), atau null. */
+    val subtitleUrl: String? = null,
 )
 
 /**
@@ -38,10 +40,11 @@ class EpisodeResolver(private val source: AnimeHttpSource) {
         }
         val picked = PlayPicker.pick(candidates)
             ?: return Result.failure(IllegalStateException("Sumber tidak memberi link video untuk episode ini."))
-        val subs = videos.firstOrNull { (it.videoUrl ?: it.url) == picked.url }?.subtitleTracks?.size ?: 0
+        val subTracks = videos.firstOrNull { (it.videoUrl ?: it.url) == picked.url }?.subtitleTracks.orEmpty()
+        val subs = subTracks.size
         Log.i(TAG, "episode ${episode.url}: ${videos.size} video, dipilih ${picked.quality}, subtitle=$subs")
         val title = listOf(seriesTitle, episode.name).filter { it.isNotBlank() }.joinToString(" - ")
-        return Result.success(ResolvedEpisode(PlayerSources.streaming(picked.url, picked.headers), title, subs, picked.quality))
+        return Result.success(ResolvedEpisode(PlayerSources.streaming(picked.url, picked.headers), title, subs, picked.quality, subTracks.firstOrNull()?.url))
     }
 
     private companion object {
