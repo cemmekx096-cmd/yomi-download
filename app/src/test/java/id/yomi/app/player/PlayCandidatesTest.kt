@@ -59,4 +59,28 @@ class PlayCandidatesTest {
         assertEquals(mapOf("A" to "1"), HeaderMerge.merge(mapOf("A" to "1"), emptyMap()))
         assertEquals(mapOf("A" to "1"), HeaderMerge.merge(emptyMap(), mapOf("A" to "1")))
     }
+
+    @Test fun `pembaruan link memilih label yang sama persis`() {
+        val list = listOf(c("1080p"), c("720p"), c("480p"))
+        assertEquals("480p", PlayPicker.pickQuality(list, "480P")!!.quality)
+    }
+
+    @Test fun `pembaruan link mendahulukan label persis walau tinggi sama`() {
+        val list = listOf(c("Server2 720p"), c("720p"))
+        assertEquals("720p", PlayPicker.pickQuality(list, "720p")!!.quality)
+    }
+
+    @Test fun `pembaruan link tanpa label sama memilih tinggi terdekat`() {
+        val list = listOf(c("1080p"), c("480p"))
+        assertEquals("480p", PlayPicker.pickQuality(list, "720p")!!.quality)
+        assertEquals("1080p", PlayPicker.pickQuality(listOf(c("1080p"), c("1440p")), "720p")!!.quality)
+    }
+
+    @Test fun `pembaruan link tanpa preferensi atau label tanpa tinggi`() {
+        val list = listOf(c("480p"), c("720p"))
+        assertEquals("720p", PlayPicker.pickQuality(list, null)!!.quality)
+        assertEquals("720p", PlayPicker.pickQuality(list, "")!!.quality)
+        assertEquals("720p", PlayPicker.pickQuality(list, "KissKH")!!.quality)
+        assertEquals(null, PlayPicker.pickQuality(emptyList(), "720p"))
+    }
 }

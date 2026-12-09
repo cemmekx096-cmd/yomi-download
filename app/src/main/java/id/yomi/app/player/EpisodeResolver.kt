@@ -24,7 +24,11 @@ data class ResolvedEpisode(
 class EpisodeResolver(private val source: AnimeHttpSource) {
 
     /** Gagal (jaringan, sumber kosong) dikembalikan sebagai Result.failure dengan pesan siap tampil. */
-    suspend fun resolve(episode: SEpisode, seriesTitle: String): Result<ResolvedEpisode> {
+    suspend fun resolve(
+        episode: SEpisode,
+        seriesTitle: String,
+        wantedQuality: String? = null,
+    ): Result<ResolvedEpisode> {
         val videos = try {
             source.getVideoList(episode)
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
@@ -38,7 +42,7 @@ class EpisodeResolver(private val source: AnimeHttpSource) {
             val own = v.headers?.associate { it.first to it.second }.orEmpty()
             PlayCandidate(v.quality, v.videoUrl ?: v.url, HeaderMerge.merge(sourceHeaders, own))
         }
-        val picked = PlayPicker.pick(candidates)
+        val picked = PlayPicker.pickQuality(candidates, wantedQuality)
             ?: return Result.failure(IllegalStateException("Sumber tidak memberi link video untuk episode ini."))
         val subTracks = videos.firstOrNull { (it.videoUrl ?: it.url) == picked.url }?.subtitleTracks.orEmpty()
         val subs = subTracks.size

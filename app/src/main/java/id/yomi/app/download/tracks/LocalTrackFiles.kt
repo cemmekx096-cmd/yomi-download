@@ -42,6 +42,19 @@ object LocalTrackFiles {
         }
     }
 
+    /**
+     * Membuang file staging yang terakhir diubah lebih dari [maxAgeMs] lalu. Mengembalikan jumlah yang
+     * dibuang. Hanya menyentuh file langsung di [stagingDir] (bukan subfolder).
+     */
+    fun sweep(stagingDir: File, nowMs: Long, maxAgeMs: Long): Int {
+        val files = stagingDir.listFiles() ?: return 0
+        var removed = 0
+        for (f in files) {
+            if (f.isFile && nowMs - f.lastModified() > maxAgeMs && f.delete()) removed++
+        }
+        return removed
+    }
+
     /** Menyalin file lokal dari [url] ke [target]. Target lama ditimpa. */
     fun copy(url: String, target: File): LocalCopyResult {
         val path = LocalFileLink.pathOf(url) ?: return LocalCopyResult.Missing

@@ -3,7 +3,9 @@ package id.yomi.app.download
 
 import android.content.Context
 import android.util.Log
+import id.yomi.app.Sources
 import id.yomi.app.download.db.YomiDatabase
+import id.yomi.app.download.link.EpisodeLinkSource
 import id.yomi.app.download.manager.DownloadTaskManager
 import id.yomi.app.download.manager.EngineConfig
 import id.yomi.app.download.manager.HttpTaskExecutor
@@ -15,7 +17,9 @@ import id.yomi.app.download.repository.RoomTaskStore
 import id.yomi.app.download.service.AttentionNotifier
 import id.yomi.app.download.service.ServiceWatcher
 import id.yomi.app.download.storage.StorageManager
+import id.yomi.app.download.tracks.LocalTrackFiles
 import id.yomi.app.download.storage.StorageTaskFiles
+import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +66,7 @@ class DownloadEngine(context: Context) {
         transport = OkHttpTransport(client),
         config = config,
         live = live,
+        linkSource = EpisodeLinkSource(sources = { Sources.all }),
         log = { Log.d(TAG, it) },
     )
 
@@ -104,6 +109,18 @@ class DownloadEngine(context: Context) {
                 Log.w(TAG, "Gagal menyiapkan folder: $e")
             }
             try {
+                withContext(Dispatchers.IO) {
+                    val removed = LocalTrackFiles.sweep(
+                        File(appContext.filesDir, "sub_staging"),
+                        System.currentTimeMillis(),
+                        STAGING_MAX_AGE_MS,
+                    )
+                    if (removed > 0) Log.i(TAG, "Membersihkan $removed file subtitle sementara lama")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Gagal membersihkan file subtitle sementara: $e")
+            }
+            try {
                 manager.start()
             } catch (e: Exception) {
                 Log.e(TAG, "Gagal memulai manager", e)
@@ -120,5 +137,8 @@ class DownloadEngine(context: Context) {
 
     private companion object {
         const val TAG = "YomiDownload"
+
+        /** File subtitle sementara dibuang bila tak tersentuh selama 30 hari. */
+        const val STAGING_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
     }
 }

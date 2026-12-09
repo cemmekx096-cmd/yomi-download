@@ -37,6 +37,18 @@ object PlayPicker {
 
     fun pick(candidates: List<PlayCandidate>, preferredHeight: Int? = null): PlayCandidate? =
         order(candidates, preferredHeight).firstOrNull()
+
+    /**
+     * Untuk memperbarui link: yang labelnya sama persis dengan [wantedQuality] (tanpa membedakan huruf
+     * besar kecil) dipilih lebih dulu; bila tidak ada, yang tingginya terdekat; bila label tidak
+     * punya tinggi, pilihan terbaik seperti biasa.
+     */
+    fun pickQuality(candidates: List<PlayCandidate>, wantedQuality: String?): PlayCandidate? {
+        if (wantedQuality.isNullOrBlank()) return pick(candidates)
+        val usable = candidates.filter { it.url.isNotBlank() }
+        usable.firstOrNull { it.quality.equals(wantedQuality, ignoreCase = true) }?.let { return it }
+        return pick(usable, QualityLabel.heightOf(wantedQuality))
+    }
 }
 
 /** Menggabung header: nama dibandingkan tanpa membedakan huruf besar kecil, [override] menang. */

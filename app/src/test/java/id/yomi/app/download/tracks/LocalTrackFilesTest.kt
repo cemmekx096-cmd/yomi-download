@@ -64,4 +64,29 @@ class LocalTrackFilesTest {
         assertEquals(LocalCopyResult.Missing, LocalTrackFiles.copy("https://a.b/x.srt", target))
         assertTrue(!target.exists())
     }
+
+    @Test fun `sweep membuang yang lama dan menyisakan yang baru`() {
+        val st = File(dir, "st").also { it.mkdirs() }
+        val old = File(st, "old.srt").also { it.writeText("x"); it.setLastModified(1_000L) }
+        val fresh = File(st, "fresh.srt").also { it.writeText("x"); it.setLastModified(9_500L) }
+        val removed = LocalTrackFiles.sweep(st, nowMs = 10_000L, maxAgeMs = 5_000L)
+        assertEquals(1, removed)
+        assertTrue(!old.exists())
+        assertTrue(fresh.exists())
+    }
+
+    @Test fun `sweep tepat di batas tidak membuang dan folder hilang aman`() {
+        val st = File(dir, "st2").also { it.mkdirs() }
+        val edge = File(st, "edge.srt").also { it.writeText("x"); it.setLastModified(5_000L) }
+        assertEquals(0, LocalTrackFiles.sweep(st, nowMs = 10_000L, maxAgeMs = 5_000L))
+        assertTrue(edge.exists())
+        assertEquals(0, LocalTrackFiles.sweep(File(dir, "tidak-ada"), 10_000L, 5_000L))
+    }
+
+    @Test fun `sweep tidak menyentuh subfolder`() {
+        val st = File(dir, "st3").also { it.mkdirs() }
+        val sub = File(st, "sub").also { it.mkdirs(); it.setLastModified(1L) }
+        assertEquals(0, LocalTrackFiles.sweep(st, nowMs = 10_000L, maxAgeMs = 5L))
+        assertTrue(sub.exists())
+    }
 }

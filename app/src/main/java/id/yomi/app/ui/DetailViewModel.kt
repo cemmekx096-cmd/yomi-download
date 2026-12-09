@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import id.yomi.app.App
 import id.yomi.app.Sources
 import id.yomi.app.download.manager.EpisodeDownloadInput
+import id.yomi.app.download.manager.EpisodeKey
 import id.yomi.app.download.manager.EpisodeTaskBuilder
 import id.yomi.app.download.tracks.LocalTrackFiles
 import id.yomi.app.player.EpisodeResolver
@@ -65,7 +66,7 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     playError = it.message
                     return@launch
                 }
-                val episodeKey = "${source.name.lowercase().replace(' ', '-')}/${episode.url}"
+                val episodeKey = EpisodeKey.compose(EpisodeKey.sourceKey(source.name), episode.url)
                 val subtitle = resolved.subtitleUrl?.let { raw ->
                     withContext(Dispatchers.IO) {
                         LocalTrackFiles.stage(
@@ -76,7 +77,7 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     }
                 }
                 val input = EpisodeDownloadInput(
-                    sourceKey = source.name.lowercase().replace(' ', '-'),
+                    sourceKey = EpisodeKey.sourceKey(source.name),
                     sourceName = source.name,
                     seriesRef = animeId,
                     seriesTitle = detail?.title.orEmpty(),
