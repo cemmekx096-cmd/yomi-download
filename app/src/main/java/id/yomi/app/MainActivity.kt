@@ -36,6 +36,7 @@ import id.yomi.app.ui.DetailScreen
 import id.yomi.app.ui.DownloadTestScreen
 import id.yomi.app.ui.HomeScreen
 import id.yomi.app.ui.PendingPlay
+import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
 
 class MainActivity : ComponentActivity() {
@@ -119,7 +120,7 @@ private fun AppNav() {
             composable(ROUTE_DOWNLOADS) {
                 DownloadTestScreen(
                     onPlay = { path ->
-                        PendingPlay.file.value = path
+                        PendingPlay.request.value = PlayRequest.File(path)
                         nav.goToTab(ROUTE_PLAYER)
                     },
                 )
@@ -131,7 +132,13 @@ private fun AppNav() {
                 route = "detail/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),
             ) {
-                DetailScreen(onBack = { nav.popBackStack() })
+                DetailScreen(
+                    onBack = { nav.popBackStack() },
+                    onPlay = { stream ->
+                        PendingPlay.request.value = stream
+                        nav.goToTab(ROUTE_PLAYER)
+                    },
+                )
             }
         }
     }

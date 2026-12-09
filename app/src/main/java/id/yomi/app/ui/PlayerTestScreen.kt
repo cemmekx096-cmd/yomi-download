@@ -59,12 +59,15 @@ fun PlayerTestScreen(vm: PlayerTestViewModel = viewModel()) {
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    // Permintaan "putar file ini" dari kartu unduhan: diambil sekali lalu dikosongkan.
-    val pending by PendingPlay.file.collectAsStateWithLifecycle()
+    // Permintaan "putar ini" dari layar lain: diambil sekali lalu dikosongkan.
+    val pending by PendingPlay.request.collectAsStateWithLifecycle()
     LaunchedEffect(pending) {
-        pending?.let { path ->
-            PendingPlay.file.value = null
-            vm.playPath(path)
+        pending?.let { req ->
+            PendingPlay.request.value = null
+            when (req) {
+                is PlayRequest.File -> vm.playPath(req.path)
+                is PlayRequest.Stream -> vm.playStream(req.source, req.title)
+            }
         }
     }
 

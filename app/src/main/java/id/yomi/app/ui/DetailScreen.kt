@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 @Composable
 fun DetailScreen(
     onBack: () -> Unit,
+    onPlay: (PlayRequest.Stream) -> Unit,
     vm: DetailViewModel = viewModel(),
 ) {
     val detail = vm.detail
@@ -89,16 +92,34 @@ fun DetailScreen(
                     )
                 }
 
+                vm.playError?.let { msg ->
+                    item { Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                }
+
                 if (vm.episodes.isEmpty()) {
                     item { Text("Belum ada episode.", style = MaterialTheme.typography.bodyMedium) }
                 } else {
                     items(vm.episodes, key = { it.url }) { episode ->
                         Column {
-                            Text(
-                                text = episode.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = episode.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                                )
+                                if (vm.resolvingUrl == episode.url) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                } else {
+                                    TextButton(
+                                        onClick = { vm.play(episode, onPlay) },
+                                        enabled = vm.resolvingUrl == null,
+                                    ) { Text("Putar") }
+                                }
+                            }
                             HorizontalDivider()
                         }
                     }

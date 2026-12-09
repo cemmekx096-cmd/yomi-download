@@ -12,6 +12,7 @@ import java.io.File
 import id.yomi.app.player.PlayableFile
 import id.yomi.app.player.PlayerInput
 import id.yomi.app.player.PlayerInputResult
+import id.yomi.app.player.PlayerSource
 import id.yomi.app.player.PlayerSources
 import id.yomi.app.player.YomiPlayer
 
@@ -41,6 +42,12 @@ class PlayerTestViewModel(app: Application) : AndroidViewModel(app) {
     fun playFile(uri: Uri) {
         message = null
         player.load(PlayerSources.local(uri.toString()), uri.lastPathSegment ?: "file")
+    }
+
+    /** Memutar streaming yang sudah diselesaikan dari sebuah episode. */
+    fun playStream(source: PlayerSource, title: String) {
+        message = null
+        player.load(source, title)
     }
 
     /** Memutar file hasil unduhan (path biasa). Bila file hilang, tampil pesan dan tidak ada yang diputar. */

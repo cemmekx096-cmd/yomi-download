@@ -1,0 +1,48 @@
+// app/src/main/java/id/yomi/app/player/EpisodeResolver.kt
+package id.yomi.app.player
+
+import android.util.Log
+import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+
+/** Hasil mengubah sebuah episode menjadi sesuatu yang bisa diputar. */
+data class ResolvedEpisode(
+    val source: PlayerSource,
+    val title: String,
+    /** Jumlah subtitle yang ditawarkan sumber (belum dipakai pemutar; menunggu tahap subtitle). */
+    val subtitleCount: Int,
+)
+
+/**
+ * Meminta daftar video episode ke sumber lalu memilih satu lewat [PlayPicker]. Lapisan Android tipis;
+ * pemilihan dan penggabungan header ada di objek murni yang sudah teruji.
+ */
+class EpisodeResolver(private val source: AnimeHttpSource) {
+
+    /** Gagal (jaringan, sumber kosong) dikembalikan sebagai Result.failure dengan pesan siap tampil. */
+    suspend fun resolve(episode: SEpisode, seriesTitle: String): Result<ResolvedEpisode> {
+        val videos = try {
+            source.getVideoList(episode)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "getVideoList gagal: ${e.message}", e)
+            return Result.failure(IllegalStateException("Gagal meminta link video: ${e.message ?: e.javaClass.simpleName}"))
+        }
+        val sourceHeaders = source.headers.associate { it.first to it.second }
+        val candidates = videos.map { v ->
+            val own = v.headers?.associate { it.first to it.second }.orEmpty()
+            PlayCandidate(v.quality, v.videoUrl ?: v.url, HeaderMerge.merge(sourceHeaders, own))
+        }
+        val picked = PlayPicker.pick(candidates)
+            ?: return Result.failure(IllegalStateException("Sumber tidak memberi link video untuk episode ini."))
+        val subs = videos.firstOrNull { (it.videoUrl ?: it.url) == picked.url }?.subtitleTracks?.size ?: 0
+        Log.i(TAG, "episode ${episode.url}: ${videos.size} video, dipilih ${picked.quality}, subtitle=$subs")
+        val title = listOf(seriesTitle, episode.name).filter { it.isNotBlank() }.joinToString(" - ")
+        return Result.success(ResolvedEpisode(PlayerSources.streaming(picked.url, picked.headers), title, subs))
+    }
+
+    private companion object {
+        const val TAG = "YomiPlayer"
+    }
+}
