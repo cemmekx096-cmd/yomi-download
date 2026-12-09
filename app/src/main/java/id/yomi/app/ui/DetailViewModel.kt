@@ -3,19 +3,23 @@ package id.yomi.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import id.yomi.app.App
 import id.yomi.app.Sources
+import id.yomi.app.download.manager.EpisodeDownloadInput
+import id.yomi.app.download.manager.EpisodeTaskBuilder
 import id.yomi.app.player.EpisodeResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-class DetailViewModel(handle: SavedStateHandle) : ViewModel() {
+class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
 
     private val source = Sources.default
     private val animeId: String = checkNotNull(handle["id"])
@@ -37,8 +41,52 @@ class DetailViewModel(handle: SavedStateHandle) : ViewModel() {
     var playError by mutableStateOf<String?>(null)
         private set
 
+    /** Url episode yang sudah dimasukkan ke antrean unduhan selama layar ini hidup. */
+    var queuedUrls by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     init {
         load()
+    }
+
+    /** Meminta link video episode lalu memasukkannya ke antrean unduhan. */
+    fun download(episode: SEpisode) {
+        if (resolvingUrl != null) return
+        resolvingUrl = episode.url
+        playError = null
+        viewModelScope.launch {
+            try {
+                val result = resolver.resolve(episode, detail?.title.orEmpty())
+                val resolved = result.getOrElse {
+                    playError = it.message
+                    return@launch
+                }
+                val input = EpisodeDownloadInput(
+                    sourceKey = source.name.lowercase().replace(' ', '-'),
+                    sourceName = source.name,
+                    seriesRef = animeId,
+                    seriesTitle = detail?.title.orEmpty(),
+                    coverUrl = detail?.thumbnail_url,
+                    episodeRef = episode.url,
+                    episodeName = episode.name,
+                    episodeNumber = episode.episode_number.takeIf { it > 0f },
+                    mediaUrl = resolved.source.uri,
+                    headers = resolved.source.headers,
+                    kind = resolved.source.kind,
+                    quality = resolved.quality,
+                )
+                try {
+                    getApplication<App>().engine.add(EpisodeTaskBuilder.build(input))
+                    queuedUrls = queuedUrls + episode.url
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    playError = "Gagal menambah unduhan: ${e.message ?: e.javaClass.simpleName}"
+                }
+            } finally {
+                resolvingUrl = null
+            }
+        }
     }
 
     /** Meminta link video episode lalu memanggil [onReady]. Satu permintaan sekali waktu. */

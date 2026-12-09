@@ -114,10 +114,16 @@ fun DetailScreen(
                                 if (vm.resolvingUrl == episode.url) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                                 } else {
-                                    TextButton(
-                                        onClick = { vm.play(episode, onPlay) },
-                                        enabled = vm.resolvingUrl == null,
-                                    ) { Text("Putar") }
+                                    Row {
+                                        TextButton(
+                                            onClick = { vm.download(episode) },
+                                            enabled = vm.resolvingUrl == null,
+                                        ) { Text(if (episode.url in vm.queuedUrls) "Antre ✓" else "Unduh") }
+                                        TextButton(
+                                            onClick = { vm.play(episode, onPlay) },
+                                            enabled = vm.resolvingUrl == null,
+                                        ) { Text("Putar") }
+                                    }
                                 }
                             }
                             HorizontalDivider()

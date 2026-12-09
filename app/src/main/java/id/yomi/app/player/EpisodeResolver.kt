@@ -11,6 +11,8 @@ data class ResolvedEpisode(
     val title: String,
     /** Jumlah subtitle yang ditawarkan sumber (belum dipakai pemutar; menunggu tahap subtitle). */
     val subtitleCount: Int,
+    /** Label kualitas video terpilih, contoh "720p" atau nama server. */
+    val quality: String,
 )
 
 /**
@@ -39,7 +41,7 @@ class EpisodeResolver(private val source: AnimeHttpSource) {
         val subs = videos.firstOrNull { (it.videoUrl ?: it.url) == picked.url }?.subtitleTracks?.size ?: 0
         Log.i(TAG, "episode ${episode.url}: ${videos.size} video, dipilih ${picked.quality}, subtitle=$subs")
         val title = listOf(seriesTitle, episode.name).filter { it.isNotBlank() }.joinToString(" - ")
-        return Result.success(ResolvedEpisode(PlayerSources.streaming(picked.url, picked.headers), title, subs))
+        return Result.success(ResolvedEpisode(PlayerSources.streaming(picked.url, picked.headers), title, subs, picked.quality))
     }
 
     private companion object {
