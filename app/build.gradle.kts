@@ -66,6 +66,14 @@ dependencies {
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
 
+    // Pemutar video (Media3). Versi ini DUGAAN yang cocok dengan compileSdk 34 dan AGP 8.5.2;
+    // bila build gagal dengan pesan "minCompileSdk", kirim lognya, versinya kita turunkan/naikkan.
+    // Sengaja TIDAK memakai media3-datasource-okhttp (butuh OkHttp 4, proyek memakai OkHttp 5 alpha).
+    val media3 = "1.4.1"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
+
     // Unit test (JVM, jalan di GitHub Actions tanpa perangkat)
     testImplementation("junit:junit:4.13.2")
 }
