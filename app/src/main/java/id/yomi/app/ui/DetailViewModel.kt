@@ -16,6 +16,12 @@ import id.yomi.app.download.manager.EpisodeKey
 import id.yomi.app.download.manager.EpisodeTaskBuilder
 import id.yomi.app.download.tracks.LocalTrackFiles
 import id.yomi.app.player.EpisodeResolver
+import id.yomi.app.player.PrefsQualityStore
+import id.yomi.app.player.PrefsWatchStore
+import id.yomi.app.player.WatchProgress
+import id.yomi.app.player.QualityChoice
+import id.yomi.app.player.QualityMenu
+import id.yomi.app.player.QualityOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
@@ -54,50 +60,71 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
         load()
     }
 
+    /** Tujuan permintaan: diputar atau diunduh. */
+    enum class Purpose { PLAY, DOWNLOAD }
+
+    /** Pilihan penyedia + resolusi yang menunggu dipilih pengguna. */
+    class PendingChoice(
+        val episode: SEpisode,
+        val purpose: Purpose,
+        val options: List<QualityOption>,
+        val recommended: QualityOption?,
+        val onReady: ((PlayRequest.Stream) -> Unit)?,
+    )
+
+    var pendingChoice by mutableStateOf<PendingChoice?>(null)
+        private set
+
+    private val qualityStore = PrefsQualityStore(app)
+    private val watchStore = PrefsWatchStore(app)
+
+    /** Catatan tontonan per url episode (hanya yang punya catatan). */
+    var progress by mutableStateOf<Map<String, WatchProgress>>(emptyMap())
+        private set
+
+    /** Membaca ulang catatan tontonan; dipanggil saat layar kembali tampil dan setelah daftar episode dimuat. */
+    fun refreshProgress() {
+        val sourceKey = EpisodeKey.sourceKey(source.name)
+        progress = episodes.mapNotNull { e ->
+            watchStore.get("ep:" + EpisodeKey.compose(sourceKey, e.url))?.let { e.url to it }
+        }.toMap()
+    }
+
     /** Meminta link video episode lalu memasukkannya ke antrean unduhan. */
-    fun download(episode: SEpisode) {
+    fun download(episode: SEpisode) = start(episode, Purpose.DOWNLOAD, null)
+
+    /** Meminta link video episode lalu memanggil [onReady]. Satu permintaan sekali waktu. */
+    fun play(episode: SEpisode, onReady: (PlayRequest.Stream) -> Unit) = start(episode, Purpose.PLAY, onReady)
+
+    /** Pengguna memilih satu baris dari daftar. */
+    fun choose(option: QualityOption) {
+        val p = pendingChoice ?: return
+        pendingChoice = null
+        qualityStore.put(QualityChoice.of(option))
+        proceed(p.episode, p.purpose, option, p.onReady)
+    }
+
+    fun dismissChoice() {
+        pendingChoice = null
+    }
+
+    /** Langkah 1: minta daftar pilihan. Satu pilihan langsung dipakai; lebih dari satu ditanyakan. */
+    private fun start(episode: SEpisode, purpose: Purpose, onReady: ((PlayRequest.Stream) -> Unit)?) {
         if (resolvingUrl != null) return
         resolvingUrl = episode.url
         playError = null
         viewModelScope.launch {
             try {
-                val result = resolver.resolve(episode, detail?.title.orEmpty())
-                val resolved = result.getOrElse {
+                val options = resolver.options(episode).getOrElse {
                     playError = it.message
                     return@launch
                 }
-                val episodeKey = EpisodeKey.compose(EpisodeKey.sourceKey(source.name), episode.url)
-                val subtitle = resolved.subtitleUrl?.let { raw ->
-                    withContext(Dispatchers.IO) {
-                        LocalTrackFiles.stage(
-                            raw, episodeKey,
-                            EpisodeTaskBuilder.subtitleExtension(raw),
-                            File(getApplication<App>().filesDir, "sub_staging"),
-                        )
-                    }
-                }
-                val input = EpisodeDownloadInput(
-                    sourceKey = EpisodeKey.sourceKey(source.name),
-                    sourceName = source.name,
-                    seriesRef = animeId,
-                    seriesTitle = detail?.title.orEmpty(),
-                    coverUrl = detail?.thumbnail_url,
-                    episodeRef = episode.url,
-                    episodeName = episode.name,
-                    episodeNumber = episode.episode_number.takeIf { it > 0f },
-                    mediaUrl = resolved.source.uri,
-                    headers = resolved.source.headers,
-                    kind = resolved.source.kind,
-                    quality = resolved.quality,
-                    subtitleUrl = subtitle,
-                )
-                try {
-                    getApplication<App>().engine.add(EpisodeTaskBuilder.build(input))
-                    queuedUrls = queuedUrls + episode.url
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    playError = "Gagal menambah unduhan: ${e.message ?: e.javaClass.simpleName}"
+                if (options.size == 1) {
+                    proceedNow(episode, purpose, options.first(), onReady)
+                } else {
+                    pendingChoice = PendingChoice(
+                        episode, purpose, options, QualityMenu.recommend(options, qualityStore.get()), onReady,
+                    )
                 }
             } finally {
                 resolvingUrl = null
@@ -105,25 +132,62 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
         }
     }
 
-    /** Meminta link video episode lalu memanggil [onReady]. Satu permintaan sekali waktu. */
-    fun play(episode: SEpisode, onReady: (PlayRequest.Stream) -> Unit) {
+    /** Langkah 2 setelah pengguna memilih. */
+    private fun proceed(episode: SEpisode, purpose: Purpose, option: QualityOption, onReady: ((PlayRequest.Stream) -> Unit)?) {
         if (resolvingUrl != null) return
         resolvingUrl = episode.url
-        playError = null
         viewModelScope.launch {
             try {
-                val result = resolver.resolve(episode, detail?.title.orEmpty())
-                result.onSuccess { onReady(
-                        PlayRequest.Stream(
-                            it.source,
-                            it.title,
-                            "ep:" + EpisodeKey.compose(EpisodeKey.sourceKey(source.name), episode.url),
-                        ),
-                    ) }
-                result.onFailure { playError = it.message }
+                proceedNow(episode, purpose, option, onReady)
             } finally {
                 resolvingUrl = null
             }
+        }
+    }
+
+    private suspend fun proceedNow(
+        episode: SEpisode,
+        purpose: Purpose,
+        option: QualityOption,
+        onReady: ((PlayRequest.Stream) -> Unit)?,
+    ) {
+        val resolved = resolver.resolved(option, episode, detail?.title.orEmpty())
+        val episodeKey = EpisodeKey.compose(EpisodeKey.sourceKey(source.name), episode.url)
+        if (purpose == Purpose.PLAY) {
+            onReady?.invoke(PlayRequest.Stream(resolved.source, resolved.title, "ep:$episodeKey"))
+            return
+        }
+        val subtitle = resolved.subtitleUrl?.let { raw ->
+            withContext(Dispatchers.IO) {
+                LocalTrackFiles.stage(
+                    raw, episodeKey,
+                    EpisodeTaskBuilder.subtitleExtension(raw),
+                    File(getApplication<App>().filesDir, "sub_staging"),
+                )
+            }
+        }
+        val input = EpisodeDownloadInput(
+            sourceKey = EpisodeKey.sourceKey(source.name),
+            sourceName = source.name,
+            seriesRef = animeId,
+            seriesTitle = detail?.title.orEmpty(),
+            coverUrl = detail?.thumbnail_url,
+            episodeRef = episode.url,
+            episodeName = episode.name,
+            episodeNumber = episode.episode_number.takeIf { it > 0f },
+            mediaUrl = resolved.source.uri,
+            headers = resolved.source.headers,
+            kind = resolved.source.kind,
+            quality = resolved.quality,
+            subtitleUrl = subtitle,
+        )
+        try {
+            getApplication<App>().engine.add(EpisodeTaskBuilder.build(input))
+            queuedUrls = queuedUrls + episode.url
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            playError = "Gagal menambah unduhan: ${e.message ?: e.javaClass.simpleName}"
         }
     }
 
@@ -142,6 +206,7 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     val e = async { source.getEpisodeList(seed) }
                     detail = d.await()
                     episodes = e.await()
+                    refreshProgress()
                 }
             } catch (e: CancellationException) {
                 throw e

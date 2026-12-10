@@ -17,26 +17,34 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import id.yomi.app.player.EpisodeProgressView
 import eu.kanade.tachiyomi.animesource.model.SAnime
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +55,37 @@ fun DetailScreen(
     vm: DetailViewModel = viewModel(),
 ) {
     val detail = vm.detail
+
+    // Baca ulang catatan tontonan tiap layar ini kembali tampil (setelah menonton).
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) vm.refreshProgress()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    vm.pendingChoice?.let { choice ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissChoice() },
+            title = { Text(if (choice.purpose == DetailViewModel.Purpose.PLAY) "Putar dengan kualitas" else "Unduh dengan kualitas") },
+            text = {
+                LazyColumn {
+                    items(choice.options) { option ->
+                        TextButton(onClick = { vm.choose(option) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = option.label + if (option == choice.recommended) "   (disarankan)" else "",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { vm.dismissChoice() }) { Text("Batal") } },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -106,11 +145,27 @@ fun DetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Text(
-                                    text = episode.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                                )
+                                val view = EpisodeProgressView.of(vm.progress[episode.url])
+                                Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
+                                    Text(
+                                        text = episode.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.alpha(if (view?.watched == true) 0.5f else 1f),
+                                    )
+                                    if (view != null) {
+                                        Text(
+                                            text = view.text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        view.fraction?.let { f ->
+                                            LinearProgressIndicator(
+                                                progress = { f },
+                                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                            )
+                                        }
+                                    }
+                                }
                                 if (vm.resolvingUrl == episode.url) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                                 } else {

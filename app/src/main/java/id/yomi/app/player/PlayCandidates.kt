@@ -6,6 +6,8 @@ data class PlayCandidate(
     val quality: String,
     val url: String,
     val headers: Map<String, String>,
+    /** Link subtitle yang ditawarkan bersama video ini, atau null. */
+    val subtitleUrl: String? = null,
 )
 
 /** Membaca tinggi video dari label kualitas seperti "1080p", "720P", "HD 480p". Murni dan teruji. */

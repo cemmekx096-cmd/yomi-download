@@ -23,12 +23,8 @@ data class ResolvedEpisode(
  */
 class EpisodeResolver(private val source: AnimeHttpSource) {
 
-    /** Gagal (jaringan, sumber kosong) dikembalikan sebagai Result.failure dengan pesan siap tampil. */
-    suspend fun resolve(
-        episode: SEpisode,
-        seriesTitle: String,
-        wantedQuality: String? = null,
-    ): Result<ResolvedEpisode> {
+    /** Semua pilihan video episode sebagai kandidat (urutan dari sumber). Gagal: Result.failure berpesan siap tampil. */
+    private suspend fun candidates(episode: SEpisode): Result<List<PlayCandidate>> {
         val videos = try {
             source.getVideoList(episode)
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
@@ -38,17 +34,50 @@ class EpisodeResolver(private val source: AnimeHttpSource) {
             return Result.failure(IllegalStateException("Gagal meminta link video: ${e.message ?: e.javaClass.simpleName}"))
         }
         val sourceHeaders = source.headers.associate { it.first to it.second }
-        val candidates = videos.map { v ->
+        val list = videos.map { v ->
             val own = v.headers?.associate { it.first to it.second }.orEmpty()
-            PlayCandidate(v.quality, v.videoUrl ?: v.url, HeaderMerge.merge(sourceHeaders, own))
+            PlayCandidate(
+                quality = v.quality,
+                url = v.videoUrl ?: v.url,
+                headers = HeaderMerge.merge(sourceHeaders, own),
+                subtitleUrl = v.subtitleTracks.firstOrNull()?.url,
+            )
         }
-        val picked = PlayPicker.pickQuality(candidates, wantedQuality)
-            ?: return Result.failure(IllegalStateException("Sumber tidak memberi link video untuk episode ini."))
-        val subTracks = videos.firstOrNull { (it.videoUrl ?: it.url) == picked.url }?.subtitleTracks.orEmpty()
-        val subs = subTracks.size
-        Log.i(TAG, "episode ${episode.url}: ${videos.size} video, dipilih ${picked.quality}, subtitle=$subs")
+        Log.i(TAG, "episode ${episode.url}: ${list.size} video, subtitle=${list.count { it.subtitleUrl != null }}")
+        if (list.none { it.url.isNotBlank() }) {
+            return Result.failure(IllegalStateException("Sumber tidak memberi link video untuk episode ini."))
+        }
+        return Result.success(list)
+    }
+
+    /** Daftar pilihan penyedia + resolusi untuk ditampilkan ke pengguna. */
+    suspend fun options(episode: SEpisode): Result<List<QualityOption>> =
+        candidates(episode).map { QualityMenu.build(it) }
+
+    /** Mengubah pilihan pengguna menjadi sesuatu yang bisa diputar atau diunduh. */
+    fun resolved(option: QualityOption, episode: SEpisode, seriesTitle: String): ResolvedEpisode {
+        val picked = option.candidate
         val title = listOf(seriesTitle, episode.name).filter { it.isNotBlank() }.joinToString(" - ")
-        return Result.success(ResolvedEpisode(streamingWithSubtitle(picked, subTracks.firstOrNull()?.url), title, subs, picked.quality, subTracks.firstOrNull()?.url))
+        val subs = if (picked.subtitleUrl != null) 1 else 0
+        Log.i(TAG, "episode ${episode.url}: dipilih ${picked.quality}, subtitle=$subs")
+        return ResolvedEpisode(streamingWithSubtitle(picked, picked.subtitleUrl), title, subs, picked.quality, picked.subtitleUrl)
+    }
+
+    /**
+     * Memilih sendiri tanpa bertanya (dipakai memperbarui link): label kualitas yang sama persis lebih
+     * dulu, selain itu yang terdekat. Gagal: Result.failure berpesan siap tampil.
+     */
+    suspend fun resolve(
+        episode: SEpisode,
+        seriesTitle: String,
+        wantedQuality: String? = null,
+    ): Result<ResolvedEpisode> {
+        val list = candidates(episode).getOrElse { return Result.failure(it) }
+        val picked = PlayPicker.pickQuality(list, wantedQuality)
+            ?: return Result.failure(IllegalStateException("Sumber tidak memberi link video untuk episode ini."))
+        val option = QualityMenu.build(listOf(picked)).firstOrNull()
+            ?: QualityOption(null, null, picked.quality, picked)
+        return Result.success(resolved(option.copy(candidate = picked), episode, seriesTitle))
     }
 
     private fun streamingWithSubtitle(picked: PlayCandidate, subtitleUrl: String?): PlayerSource {
