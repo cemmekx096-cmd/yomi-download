@@ -66,7 +66,7 @@ fun PlayerTestScreen(vm: PlayerTestViewModel = viewModel()) {
             PendingPlay.request.value = null
             when (req) {
                 is PlayRequest.File -> vm.playPath(req.path)
-                is PlayRequest.Stream -> vm.playStream(req.source, req.title)
+                is PlayRequest.Stream -> vm.playStream(req.source, req.title, req.progressKey)
             }
         }
     }
@@ -99,6 +99,12 @@ fun PlayerTestScreen(vm: PlayerTestViewModel = viewModel()) {
             )
 
             Text(statusLine(state.phase, state.positionMs, state.durationMs, state.bufferedMs, state.isBuffering))
+            vm.resumeNote?.let { note ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(note, modifier = Modifier.padding(top = 10.dp))
+                    OutlinedButton(onClick = { vm.restartFromBeginning() }) { Text("Dari awal") }
+                }
+            }
             state.error?.let { err ->
                 Text(err.message, color = MaterialTheme.colorScheme.error)
                 if (err.canRetry) OutlinedButton(onClick = { vm.player.retry() }) { Text("Coba lagi") }
@@ -121,6 +127,13 @@ fun PlayerTestScreen(vm: PlayerTestViewModel = viewModel()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { vm.playLink() }) { Text("Putar link") }
                 OutlinedButton(onClick = { picker.launch(arrayOf("video/*")) }) { Text("Pilih file") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (vm.subtitleCount > 0) {
+                    OutlinedButton(onClick = { vm.toggleSubtitles() }) {
+                        Text(if (vm.subtitlesOn) "Subtitle: nyala" else "Subtitle: mati")
+                    }
+                }
                 OutlinedButton(onClick = { vm.player.seekBy(-10_000) }) { Text("-10 dtk") }
                 OutlinedButton(onClick = { vm.player.seekBy(10_000) }) { Text("+10 dtk") }
             }

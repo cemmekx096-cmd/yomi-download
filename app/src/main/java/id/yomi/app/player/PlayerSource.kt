@@ -14,6 +14,8 @@ data class PlayerSource(
     val headers: Map<String, String>,
     val kind: StreamKind,
     val isLocal: Boolean,
+    /** Subtitle yang ikut diputar (dari file di samping video, atau dari sumber). */
+    val subtitles: List<SubtitleSource> = emptyList(),
 ) {
     /** Petunjuk tipe media untuk Media3; null berarti biarkan Media3 menebak dari isi dan ekstensi. */
     val mimeTypeHint: String?

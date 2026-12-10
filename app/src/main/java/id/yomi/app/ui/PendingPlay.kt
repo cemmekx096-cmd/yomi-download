@@ -10,7 +10,12 @@ sealed interface PlayRequest {
     data class File(val path: String) : PlayRequest
 
     /** Streaming yang sudah diselesaikan dari sebuah episode. */
-    data class Stream(val source: PlayerSource, val title: String) : PlayRequest
+    data class Stream(
+        val source: PlayerSource,
+        val title: String,
+        /** Kunci catatan tontonan (contoh "ep:kisskh/100/555"); null = tidak dicatat. */
+        val progressKey: String? = null,
+    ) : PlayRequest
 }
 
 /**

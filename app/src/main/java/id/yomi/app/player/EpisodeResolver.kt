@@ -48,7 +48,14 @@ class EpisodeResolver(private val source: AnimeHttpSource) {
         val subs = subTracks.size
         Log.i(TAG, "episode ${episode.url}: ${videos.size} video, dipilih ${picked.quality}, subtitle=$subs")
         val title = listOf(seriesTitle, episode.name).filter { it.isNotBlank() }.joinToString(" - ")
-        return Result.success(ResolvedEpisode(PlayerSources.streaming(picked.url, picked.headers), title, subs, picked.quality, subTracks.firstOrNull()?.url))
+        return Result.success(ResolvedEpisode(streamingWithSubtitle(picked, subTracks.firstOrNull()?.url), title, subs, picked.quality, subTracks.firstOrNull()?.url))
+    }
+
+    private fun streamingWithSubtitle(picked: PlayCandidate, subtitleUrl: String?): PlayerSource {
+        val base = PlayerSources.streaming(picked.url, picked.headers)
+        val url = subtitleUrl?.trim().orEmpty()
+        if (url.isEmpty()) return base
+        return base.copy(subtitles = listOf(SubtitleSource(url, SubtitleSidecars.mimeOfName(url))))
     }
 
     private companion object {

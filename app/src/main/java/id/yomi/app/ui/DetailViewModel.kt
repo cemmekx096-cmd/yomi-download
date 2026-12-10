@@ -113,7 +113,13 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
         viewModelScope.launch {
             try {
                 val result = resolver.resolve(episode, detail?.title.orEmpty())
-                result.onSuccess { onReady(PlayRequest.Stream(it.source, it.title)) }
+                result.onSuccess { onReady(
+                        PlayRequest.Stream(
+                            it.source,
+                            it.title,
+                            "ep:" + EpisodeKey.compose(EpisodeKey.sourceKey(source.name), episode.url),
+                        ),
+                    ) }
                 result.onFailure { playError = it.message }
             } finally {
                 resolvingUrl = null
