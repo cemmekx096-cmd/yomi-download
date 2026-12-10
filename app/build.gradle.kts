@@ -15,7 +15,15 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+        // ffmpeg hanya dibuild untuk arm64-v8a; tanpa ini ABI lain crash saat memuat .so
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
+    
+    packaging {
+        // .so tidak dikompres supaya selaras halaman 16 KB
+        jniLibs { useLegacyPackaging = false }
+    }
+    
 
     buildTypes {
         release {
@@ -73,6 +81,10 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    
+    // ffmpeg (FFmpegKitNext 9.0.2, arm64-v8a). AAR diunduh CI ke app/libs/ (tidak di-commit).
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
+    implementation("com.arthenica:smart-exception-java:0.2.1")
 
     // Unit test (JVM, jalan di GitHub Actions tanpa perangkat)
     testImplementation("junit:junit:4.13.2")

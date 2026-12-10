@@ -21,6 +21,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+          
+      # ffmpeg: unduh AAR dari Release repo yomi-ffmpeg (publik), cek SHA-256
+      - name: Unduh ffmpeg AAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/libs
+          gh release download ffmpegkit-next-9.0.2-arm64-v8a \
+            --repo cemmekx096-cmd/yomi-ffmpeg --pattern "*.aar" --dir app/libs
+          echo "cd5cbf6c98c97790a9f2771b049dfd85bbfc0b72c9b323db2bddd1af41308611  app/libs/ffmpeg-kit-next-9.0.2-arm64-v8a.aar" | sha256sum -c -
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
