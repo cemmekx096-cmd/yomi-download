@@ -6,6 +6,7 @@ import android.util.Log
 import id.yomi.app.Sources
 import id.yomi.app.download.db.YomiDatabase
 import id.yomi.app.download.link.EpisodeLinkSource
+import id.yomi.app.download.mux.FfmpegMuxer
 import id.yomi.app.download.manager.DownloadTaskManager
 import id.yomi.app.download.manager.EngineConfig
 import id.yomi.app.download.manager.HttpTaskExecutor
@@ -68,6 +69,7 @@ class DownloadEngine(context: Context) {
         live = live,
         linkSource = EpisodeLinkSource(sources = { Sources.all }),
         log = { Log.d(TAG, it) },
+        muxer = FfmpegMuxer(),
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

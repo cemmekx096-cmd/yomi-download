@@ -22,6 +22,9 @@ import id.yomi.app.download.http.DownloadPlan
 import id.yomi.app.download.model.DownloadStatus
 import id.yomi.app.download.model.DownloadType
 import id.yomi.app.download.model.TrackKind
+import id.yomi.app.download.mux.MuxStep
+import id.yomi.app.download.mux.MuxStepResult
+import id.yomi.app.download.mux.Muxer
 import id.yomi.app.download.net.HttpTransport
 import id.yomi.app.download.retry.DownloadError
 import id.yomi.app.download.retry.ErrorKind
@@ -82,9 +85,11 @@ class HttpTaskExecutor(
     private val flushIntervalMs: Long = 1_000L,
     private val log: (String) -> Unit = {},
     extraFetcher: ExtraFetcher = ExtraTrackDownloader(transport, config, policy, sleeper, log),
+    muxer: Muxer? = null,
 ) : TaskExecutor {
 
     private val extras = ExtraTracksRunner(store, extraFetcher, live, log)
+    private val muxStep: MuxStep? = muxer?.let { MuxStep(it, log) }
 
     /** Progres gabungan task multi-track yang sedang berjalan, beserta nomor track video di dalamnya. */
     private class MultiState(val tracker: MultiTrackProgress, val videoIndex: Int)
@@ -301,15 +306,39 @@ class HttpTaskExecutor(
         if (problems.isNotEmpty()) store.setWarning(task.id, (listOfNotNull(task.warningMessage) + problems).joinToString(" "))
     }
 
+    /**
+     * Bila ada [muxStep] dan track tambahan: gabung jadi satu mkv. Gagal menggabung bukan kegagalan task;
+     * video dan track dipindah terpisah seperti biasa dan peringatan dicatat.
+     */
+    private suspend fun tryMux(task: DownloadTaskEntity, temp: File): MuxStepResult.Muxed? {
+        val step = muxStep ?: return null
+        val dir = temp.parentFile ?: return null
+        return when (val result = step.run(task, temp, dir)) {
+            is MuxStepResult.Muxed -> result
+            is MuxStepResult.NothingToMux -> null
+            is MuxStepResult.Failed -> {
+                log("task #${task.id}: gabung gagal: ${result.message}")
+                store.setWarning(
+                    task.id,
+                    (listOfNotNull(task.warningMessage) + "Gagal menggabung audio/subtitle ke satu file; disimpan terpisah.").joinToString(" "),
+                )
+                null
+            }
+        }
+    }
+
     /** Tidak bisa dibatalkan di tengah: file yang sudah dipindah harus tercatat selesai. */
     private suspend fun complete(task: DownloadTaskEntity, temp: File) = withContext(NonCancellable) {
+        val hasExtras = task.extraTrackList().isNotEmpty()
+        val muxed = if (hasExtras) tryMux(task, temp) else null
         val finalFile = try {
-            files.finalize(task, temp)
+            if (muxed != null) files.finalize(task.copy(fileName = muxed.fileName), muxed.file) else files.finalize(task, temp)
         } catch (e: IOException) {
             store.transition(task.id, DownloadStatus.FAILED, "Gagal memindahkan file hasil: ${e.message}")
             return@withContext
         }
-        if (task.extraTrackList().isNotEmpty()) attachExtras(task, temp, finalFile)
+        muxed?.consumed?.forEach { it.delete() }
+        if (hasExtras) attachExtras(task, temp, finalFile)
         if (!store.markCompleted(task.id, finalFile.path, finalFile.length())) {
             log("task #${task.id}: markCompleted ditolak (mungkin dibatalkan bersamaan)")
             return@withContext
