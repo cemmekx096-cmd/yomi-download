@@ -38,6 +38,7 @@ import id.yomi.app.ui.HomeScreen
 import id.yomi.app.ui.PendingPlay
 import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
+import id.yomi.app.ui.SourceSettingsScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -74,14 +75,15 @@ class MainActivity : ComponentActivity() {
 private const val ROUTE_HOME = "home"
 private const val ROUTE_DOWNLOADS = "downloads"
 private const val ROUTE_PLAYER = "player"
+private const val ROUTE_SOURCES = "sources"
 
 @Composable
 private fun AppNav() {
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
-    // Bar bawah hanya di dua tab utama; halaman detail memakai layar penuh seperti sebelumnya.
-    val showBar = route == ROUTE_HOME || route == ROUTE_DOWNLOADS || route == ROUTE_PLAYER
+    // Bar bawah hanya di tab utama; halaman detail memakai layar penuh seperti sebelumnya.
+    val showBar = route == ROUTE_HOME || route == ROUTE_DOWNLOADS || route == ROUTE_PLAYER || route == ROUTE_SOURCES
 
     Scaffold(
         bottomBar = {
@@ -105,6 +107,12 @@ private fun AppNav() {
                         icon = { Text("▶") },
                         label = { Text("Putar") },
                     )
+                    NavigationBarItem(
+                        selected = route == ROUTE_SOURCES,
+                        onClick = { nav.goToTab(ROUTE_SOURCES) },
+                        icon = { Text("⚙") },
+                        label = { Text("Sumber") },
+                    )
                 }
             }
         },
@@ -127,6 +135,9 @@ private fun AppNav() {
             }
             composable(ROUTE_PLAYER) {
                 PlayerTestScreen()
+            }
+            composable(ROUTE_SOURCES) {
+                SourceSettingsScreen()
             }
             composable(
                 route = "detail/{id}",
