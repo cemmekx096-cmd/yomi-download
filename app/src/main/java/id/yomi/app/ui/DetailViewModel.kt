@@ -14,7 +14,11 @@ import id.yomi.app.Sources
 import id.yomi.app.download.manager.EpisodeDownloadInput
 import id.yomi.app.download.manager.EpisodeKey
 import id.yomi.app.download.manager.EpisodeTaskBuilder
+import id.yomi.app.contract.SeriesId
 import id.yomi.app.download.tracks.LocalTrackFiles
+import id.yomi.app.library.SeriesIds
+import id.yomi.app.library.SourceAnimeData
+import id.yomi.app.library.SourceSeriesMapper
 import id.yomi.app.player.EpisodeResolver
 import id.yomi.app.player.PrefsQualityStore
 import id.yomi.app.player.PrefsWatchStore
@@ -32,7 +36,7 @@ import kotlinx.coroutines.launch
 
 class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
 
-    private val source = Sources.default
+    private val source = Sources.byKey(handle.get<String>("source").orEmpty()) ?: Sources.default
     private val animeId: String = checkNotNull(handle["id"])
 
     var detail by mutableStateOf<SAnime?>(null)
@@ -46,6 +50,31 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
 
     private val resolver = EpisodeResolver(source)
 
+    private val seriesId = SeriesId(SeriesIds.of(EpisodeKey.sourceKey(source.name), animeId))
+    private val library get() = getApplication<App>().library
+
+    /** Apakah anime ini disukai (mengikuti database pustaka). */
+    var isFavorite by mutableStateOf(false)
+        private set
+
+    /** Tombol suka aktif setelah detail anime tersimpan di pustaka. */
+    var canFavorite by mutableStateOf(false)
+        private set
+
+    fun toggleFavorite() {
+        if (!canFavorite) return
+        val target = !isFavorite
+        viewModelScope.launch {
+            try {
+                if (!library.setFavorite(seriesId, target)) playError = "Anime belum tersimpan di pustaka."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                playError = "Gagal mengubah Disukai: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+    }
+
     /** Url episode yang sedang diminta link videonya, null bila tidak ada. */
     var resolvingUrl by mutableStateOf<String?>(null)
         private set
@@ -57,6 +86,15 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
         private set
 
     init {
+        viewModelScope.launch {
+            try {
+                library.isFavorite(seriesId).collect { isFavorite = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("YomiLibrary", "Gagal membaca status Disukai: $e")
+            }
+        }
         load()
     }
 
@@ -191,6 +229,30 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
         }
     }
 
+    /** Menyimpan detail ke pustaka. Gagal menyimpan tidak membuat halaman gagal; hanya tombol suka yang mati. */
+    private suspend fun saveToLibrary() {
+        val d = detail ?: return
+        try {
+            val data = SourceAnimeData(
+                url = animeId,
+                title = d.title,
+                thumbnailUrl = d.thumbnail_url,
+                description = d.description,
+                genre = d.genre,
+                status = d.status,
+            )
+            library.saveFromSource(
+                SourceSeriesMapper.toInfo(EpisodeKey.sourceKey(source.name), data, episodes.size),
+                source.name,
+            )
+            canFavorite = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("YomiLibrary", "Gagal menyimpan ke pustaka: $e")
+        }
+    }
+
     fun load() {
         if (loading) return
         loading = true
@@ -208,6 +270,7 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     episodes = e.await()
                     refreshProgress()
                 }
+                saveToLibrary()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

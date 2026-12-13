@@ -1,5 +1,6 @@
 package id.yomi.app
 
+import android.net.Uri
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -123,7 +124,7 @@ private fun AppNav() {
             modifier = Modifier.padding(padding),
         ) {
             composable(ROUTE_HOME) {
-                HomeScreen(onOpen = { id -> nav.navigate("detail/$id") })
+                HomeScreen(onOpen = { source, id -> nav.navigate("detail?source=${Uri.encode(source)}&id=${Uri.encode(id)}") })
             }
             composable(ROUTE_DOWNLOADS) {
                 DownloadTestScreen(
@@ -140,8 +141,11 @@ private fun AppNav() {
                 SourceSettingsScreen()
             }
             composable(
-                route = "detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                route = "detail?source={source}&id={id}",
+                arguments = listOf(
+                    navArgument("source") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("id") { type = NavType.StringType },
+                ),
             ) {
                 DetailScreen(
                     onBack = { nav.popBackStack() },

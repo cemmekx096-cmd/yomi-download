@@ -9,6 +9,7 @@ import id.yomi.app.library.db.dao.LibraryDao
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 /**
  * Bagian Home dari pustaka: Disukai, Dari perangkat, dan menyimpan/menyukai anime. Tipis: logika
@@ -33,6 +34,9 @@ class LibraryStore(
                 .map { LibraryMappers.toSummary(it, byId[it.seriesId], showNewEpisodeBadge = showNewEpisodeBadge()) }
                 .filter { LibraryFilter.matches(it.title, it.genres, query) }
         }
+
+    /** Apakah anime ini disukai; false bila belum tersimpan. */
+    fun isFavorite(id: SeriesId): Flow<Boolean> = dao.observeSeries(id.value).map { it?.isFavorite == true }
 
     /** Menyimpan atau memperbarui detail anime dari sumber tanpa menghapus status milik pengguna. */
     suspend fun saveFromSource(info: SeriesInfo, sourceName: String?) {
