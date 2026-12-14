@@ -15,15 +15,15 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+
         // ffmpeg hanya dibuild untuk arm64-v8a; tanpa ini ABI lain crash saat memuat .so
         ndk { abiFilters += listOf("arm64-v8a") }
     }
-    
+
     packaging {
         // .so tidak dikompres supaya selaras halaman 16 KB
         jniLibs { useLegacyPackaging = false }
     }
-    
 
     buildTypes {
         release {
@@ -67,6 +67,9 @@ dependencies {
     // Sama seperti Aniyomi/Mihon: OkHttp 5 (response.body non-null)
     implementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.14")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // Lapisan kompatibel extension Aniyomi: parsing HTML dan layar preferensi sumber
+    implementation("org.jsoup:jsoup:1.18.3")
+    implementation("androidx.preference:preference-ktx:1.2.1")
 
     // Database (Room 2.6.1: versi stabil lama yang cocok dengan AGP 8.5.2 dan compileSdk 34)
     val roomVersion = "2.6.1"
@@ -81,8 +84,9 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
-    
+
     // ffmpeg (FFmpegKitNext 9.0.2, arm64-v8a). AAR diunduh CI ke app/libs/ (tidak di-commit).
+    // Tanpa AAR di app/libs build tetap jalan (fileTree kosong), tapi fitur gabung tidak ada.
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
     implementation("com.arthenica:smart-exception-java:0.2.1")
 
