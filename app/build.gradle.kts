@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
 }
 
@@ -69,6 +70,7 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     // Lapisan kompatibel extension Aniyomi: parsing HTML dan layar preferensi sumber
     implementation("org.jsoup:jsoup:1.18.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("androidx.preference:preference-ktx:1.2.1")
 
     // Database (Room 2.6.1: versi stabil lama yang cocok dengan AGP 8.5.2 dan compileSdk 34)

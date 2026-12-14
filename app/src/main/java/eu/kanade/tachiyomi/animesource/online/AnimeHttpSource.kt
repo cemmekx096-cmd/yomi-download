@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
+import id.yomi.app.sources.UrlPaths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Headers
@@ -61,8 +62,21 @@ abstract class AnimeHttpSource {
     protected abstract fun episodeListParse(response: Response): List<SEpisode>
 
     // ---- Video (dipakai di tahap player) ----
-    protected abstract fun videoListRequest(episode: SEpisode): Request
+    protected open fun videoListRequest(episode: SEpisode): Request = GET(baseUrl + episode.url, headers)
     protected abstract fun videoListParse(response: Response): List<Video>
+
+    /** Urutan akhir daftar video; sumber boleh menimpa (mis. menaruh kualitas pilihan di depan). */
+    protected open fun List<Video>.sort(): List<Video> = this
+
+    /** Menyimpan alamat anime tanpa domain: "https://situs.com/anime/x/?a=1" menjadi "/anime/x/?a=1". */
+    protected fun SAnime.setUrlWithoutDomain(url: String) {
+        this.url = UrlPaths.withoutDomain(url)
+    }
+
+    /** Sama seperti untuk anime, untuk episode. */
+    protected fun SEpisode.setUrlWithoutDomain(url: String) {
+        this.url = UrlPaths.withoutDomain(url)
+    }
 
     open fun getFilterList(): AnimeFilterList = AnimeFilterList()
 
@@ -83,7 +97,7 @@ abstract class AnimeHttpSource {
         execute(episodeListRequest(anime)) { episodeListParse(it) }
 
     suspend fun getVideoList(episode: SEpisode): List<Video> =
-        execute(videoListRequest(episode)) { videoListParse(it) }
+        execute(videoListRequest(episode)) { videoListParse(it).sort() }
 
     private suspend fun <T> execute(request: Request, parse: (Response) -> T): T =
         withContext(Dispatchers.IO) {

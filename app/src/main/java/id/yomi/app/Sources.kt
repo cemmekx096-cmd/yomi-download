@@ -1,6 +1,7 @@
 package id.yomi.app
 
 import eu.kanade.tachiyomi.animeextension.id.kisskh.KissKH
+import eu.kanade.tachiyomi.animeextension.id.otakudesu.OtakuDesu
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import id.yomi.app.download.manager.EpisodeKey
 import id.yomi.app.sources.SourceHealthTracker
@@ -14,7 +15,9 @@ import id.yomi.app.sources.SourceRef
 object Sources {
     val kisskh: AnimeHttpSource by lazy { KissKH() }
 
-    val all: List<AnimeHttpSource> get() = listOf(kisskh)
+    val otakudesu: AnimeHttpSource by lazy { OtakuDesu() }
+
+    val all: List<AnimeHttpSource> get() = listOf(kisskh, otakudesu)
 
     /** Sumber pertama; dipakai bila kunci yang diminta tidak dikenal. */
     val default: AnimeHttpSource get() = all.first()
