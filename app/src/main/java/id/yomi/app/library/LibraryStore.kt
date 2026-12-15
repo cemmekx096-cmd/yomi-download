@@ -7,6 +7,7 @@ import id.yomi.app.contract.SeriesInfo
 import id.yomi.app.contract.SeriesSummary
 import id.yomi.app.library.db.dao.LibraryDao
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
+import id.yomi.app.player.WatchProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -47,4 +48,25 @@ class LibraryStore(
     /** Menyukai atau membatalkan. Anime harus sudah tersimpan (lewat [saveFromSource]); mengembalikan false bila belum. */
     suspend fun setFavorite(id: SeriesId, favorite: Boolean): Boolean =
         dao.setFavorite(id.value, favorite, if (favorite) now() else 0L) > 0
+
+    /**
+     * Menyimpan daftar episode dari sumber ke pustaka (anime harus sudah tersimpan lewat [saveFromSource]).
+     * [legacy] memberi catatan tontonan lama untuk episode yang belum pernah ditonton di pustaka.
+     */
+    suspend fun syncEpisodes(
+        seriesId: SeriesId,
+        sourceKey: String,
+        fetched: List<SourceEpisodeData>,
+        legacy: (episodeId: String) -> WatchProgress?,
+    ) {
+        val merged = EpisodeSync.merge(seriesId.value, sourceKey, dao.episodes(seriesId.value), fetched, now(), legacy)
+        dao.upsertEpisodes(merged)
+    }
+
+    /** Mencatat tontonan dari pemutar ke baris episode; diabaikan bila episode belum tersimpan. */
+    suspend fun recordProgress(episodeId: String, progress: WatchProgress?, incognito: Boolean = false) {
+        val current = dao.episode(episodeId) ?: return
+        val updated = WatchRecorder.record(current, progress, incognito)
+        if (updated != current) dao.upsertEpisodes(listOf(updated))
+    }
 }

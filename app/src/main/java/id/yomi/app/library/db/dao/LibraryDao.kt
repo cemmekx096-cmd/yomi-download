@@ -41,6 +41,9 @@ interface LibraryDao {
     @Upsert
     suspend fun upsertEpisodes(episodes: List<LibraryEpisodeEntity>)
 
+    @Query("SELECT * FROM library_episodes WHERE episodeId = :episodeId")
+    suspend fun episode(episodeId: String): LibraryEpisodeEntity?
+
     @Query("SELECT * FROM library_episodes WHERE seriesId = :seriesId ORDER BY sortIndex")
     suspend fun episodes(seriesId: String): List<LibraryEpisodeEntity>
 

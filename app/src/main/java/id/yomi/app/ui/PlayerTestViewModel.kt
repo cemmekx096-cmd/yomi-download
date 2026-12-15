@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.util.UnstableApi
 import java.io.File
+import id.yomi.app.App
+import id.yomi.app.library.LibraryWatchStore
 import id.yomi.app.player.ClockFormat
 import id.yomi.app.player.PlayableFile
 import id.yomi.app.player.PlayerInput
@@ -24,7 +26,7 @@ import id.yomi.app.player.YomiPlayer
 @UnstableApi
 class PlayerTestViewModel(app: Application) : AndroidViewModel(app) {
 
-    val player = YomiPlayer(app, PrefsWatchStore(app))
+    val player = YomiPlayer(app, LibraryWatchStore(PrefsWatchStore(app), (app as App).library))
 
     /** Catatan singkat bila video dilanjutkan dari catatan tontonan, null bila mulai dari awal. */
     var resumeNote by mutableStateOf<String?>(null)

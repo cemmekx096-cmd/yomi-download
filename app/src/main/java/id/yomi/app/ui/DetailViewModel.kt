@@ -18,6 +18,7 @@ import id.yomi.app.contract.SeriesId
 import id.yomi.app.download.tracks.LocalTrackFiles
 import id.yomi.app.library.SeriesIds
 import id.yomi.app.library.SourceAnimeData
+import id.yomi.app.library.SourceEpisodeData
 import id.yomi.app.library.SourceSeriesMapper
 import id.yomi.app.player.EpisodeResolver
 import id.yomi.app.player.PrefsQualityStore
@@ -250,6 +251,21 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
             throw e
         } catch (e: Exception) {
             android.util.Log.w("YomiLibrary", "Gagal menyimpan ke pustaka: $e")
+            return
+        }
+        syncEpisodesToLibrary()
+    }
+
+    /** Menyimpan daftar episode ke pustaka; catatan tontonan lama ikut dipindahkan sekali. Gagal hanya dicatat. */
+    private suspend fun syncEpisodesToLibrary() {
+        try {
+            val sourceKey = EpisodeKey.sourceKey(source.name)
+            val data = episodes.map { SourceEpisodeData(it.url, it.name, it.episode_number, it.date_upload) }
+            library.syncEpisodes(seriesId, sourceKey, data) { id -> watchStore.get("ep:$id") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("YomiLibrary", "Gagal menyimpan episode ke pustaka: $e")
         }
     }
 
