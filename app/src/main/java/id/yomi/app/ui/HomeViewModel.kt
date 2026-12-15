@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import id.yomi.app.App
 import id.yomi.app.Sources
 import id.yomi.app.contract.SeriesSummary
+import id.yomi.app.sources.SourceEnablement
 import id.yomi.app.sources.SourceGuard
 import id.yomi.app.sources.SourceSelection
 import kotlinx.coroutines.CancellationException
@@ -31,10 +32,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Kunci semua sumber yang terpasang, untuk pemilih sumber. */
-    val sourceKeys: List<String> = Sources.keys
+    var sourceKeys by mutableStateOf(SourceEnablement.enabledKeys(Sources.keys, Sources.disabled.value))
+        private set
 
     /** Sumber yang sedang dijelajahi. */
-    var selectedKey by mutableStateOf(SourceSelection.pick(null, Sources.keys) ?: Sources.keyOf(Sources.default))
+    var selectedKey by mutableStateOf(SourceSelection.pick(null, Sources.keys, Sources.disabled.value) ?: Sources.keyOf(Sources.default))
         private set
 
     private val source get() = Sources.byKey(selectedKey) ?: Sources.default
@@ -68,7 +70,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var page = 0
     private var hasNext = true
 
+    private fun onDisabledChanged(disabled: Set<String>) {
+        sourceKeys = SourceEnablement.enabledKeys(Sources.keys, disabled)
+        if (selectedKey !in sourceKeys) sourceKeys.firstOrNull()?.let(::selectSource)
+    }
+
     init {
+        viewModelScope.launch {
+            Sources.disabled.collect(::onDisabledChanged)
+        }
         viewModelScope.launch {
             try {
                 getApplication<App>().library.favorites().collect { favorites = it }

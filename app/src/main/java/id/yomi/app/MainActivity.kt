@@ -39,6 +39,7 @@ import id.yomi.app.ui.HomeScreen
 import id.yomi.app.ui.PendingPlay
 import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
+import id.yomi.app.ui.SourceListScreen
 import id.yomi.app.ui.SourceSettingsScreen
 
 class MainActivity : ComponentActivity() {
@@ -138,7 +139,13 @@ private fun AppNav() {
                 PlayerTestScreen()
             }
             composable(ROUTE_SOURCES) {
-                SourceSettingsScreen()
+                SourceListScreen(onOpen = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") })
+            }
+            composable(
+                route = "sourcedetail/{key}",
+                arguments = listOf(navArgument("key") { type = NavType.StringType }),
+            ) {
+                SourceSettingsScreen(onBack = { nav.popBackStack() })
             }
             composable(
                 route = "detail?source={source}&id={id}",

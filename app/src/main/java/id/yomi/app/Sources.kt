@@ -4,6 +4,10 @@ import eu.kanade.tachiyomi.animeextension.id.kisskh.KissKH
 import eu.kanade.tachiyomi.animeextension.id.otakudesu.OtakuDesu
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import id.yomi.app.download.manager.EpisodeKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import eu.kanade.tachiyomi.compat.AppContext
+import id.yomi.app.sources.PrefsSourceEnablement
+import id.yomi.app.sources.SourceEnablement
 import id.yomi.app.sources.SourceHealthTracker
 import id.yomi.app.sources.SourceRef
 
@@ -33,4 +37,19 @@ object Sources {
 
     /** Catatan kesehatan sumber selama app hidup. */
     val health = SourceHealthTracker()
+
+    private val enablementStore by lazy { PrefsSourceEnablement(AppContext.app) }
+
+    /** Kunci sumber yang dinonaktifkan pengguna; berubah saat saklar di layar Sumber diubah. */
+    val disabled: MutableStateFlow<Set<String>> by lazy {
+        MutableStateFlow(SourceEnablement.withEnabled(enablementStore.load(), keys, keys.first(), true))
+    }
+
+    /** Mengaktifkan/menonaktifkan sumber (menonaktifkan yang terakhir aktif ditolak). */
+    fun setEnabled(key: String, enabled: Boolean) {
+        val next = SourceEnablement.withEnabled(disabled.value, keys, key, enabled)
+        if (next == disabled.value) return
+        enablementStore.save(next)
+        disabled.value = next
+    }
 }

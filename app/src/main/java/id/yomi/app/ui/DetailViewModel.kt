@@ -270,11 +270,13 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                     episodes = e.await()
                     refreshProgress()
                 }
+                Sources.health.recordSuccess(EpisodeKey.sourceKey(source.name))
                 saveToLibrary()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 error = e.message ?: e.javaClass.simpleName
+                Sources.health.recordFailure(EpisodeKey.sourceKey(source.name), error ?: "galat")
             } finally {
                 loading = false
             }
