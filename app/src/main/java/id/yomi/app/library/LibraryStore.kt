@@ -1,16 +1,19 @@
 // app/src/main/java/id/yomi/app/library/LibraryStore.kt
 package id.yomi.app.library
 
+import id.yomi.app.contract.DatedGroup
 import id.yomi.app.contract.LibraryQuery
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.SeriesInfo
 import id.yomi.app.contract.SeriesSummary
 import id.yomi.app.library.db.dao.LibraryDao
+import id.yomi.app.library.db.entity.LibraryEpisodeEntity
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
 import id.yomi.app.player.WatchProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.util.TimeZone
 
 /**
  * Bagian Home dari pustaka: Disukai, Dari perangkat, dan menyimpan/menyukai anime. Tipis: logika
@@ -35,6 +38,13 @@ class LibraryStore(
                 .map { LibraryMappers.toSummary(it, byId[it.seriesId], showNewEpisodeBadge = showNewEpisodeBadge()) }
                 .filter { LibraryFilter.matches(it.title, it.genres, query) }
         }
+
+    /** Riwayat: satu entri per anime (episode terakhir ditonton), per hari, terbaru di atas. */
+    fun historyGroups(): Flow<List<DatedGroup<HistoryItem>>> =
+        dao.observeHistoryRows().map { HistoryBuilder.build(it, TimeZone.getDefault()) }
+
+    /** Semua episode satu anime (urutan sumber); berubah langsung saat tontonan dicatat. */
+    fun observeEpisodes(id: SeriesId): Flow<List<LibraryEpisodeEntity>> = dao.observeEpisodes(id.value)
 
     /** Apakah anime ini disukai; false bila belum tersimpan. */
     fun isFavorite(id: SeriesId): Flow<Boolean> = dao.observeSeries(id.value).map { it?.isFavorite == true }

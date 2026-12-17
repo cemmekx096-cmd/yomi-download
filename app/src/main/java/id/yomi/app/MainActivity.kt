@@ -39,6 +39,7 @@ import id.yomi.app.ui.HomeScreen
 import id.yomi.app.ui.PendingPlay
 import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
+import id.yomi.app.ui.HistoryScreen
 import id.yomi.app.ui.SourceListScreen
 import id.yomi.app.ui.SourceSettingsScreen
 
@@ -78,6 +79,7 @@ private const val ROUTE_HOME = "home"
 private const val ROUTE_DOWNLOADS = "downloads"
 private const val ROUTE_PLAYER = "player"
 private const val ROUTE_SOURCES = "sources"
+private const val ROUTE_HISTORY = "history"
 
 @Composable
 private fun AppNav() {
@@ -85,7 +87,7 @@ private fun AppNav() {
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     // Bar bawah hanya di tab utama; halaman detail memakai layar penuh seperti sebelumnya.
-    val showBar = route == ROUTE_HOME || route == ROUTE_DOWNLOADS || route == ROUTE_PLAYER || route == ROUTE_SOURCES
+    val showBar = route == ROUTE_HOME || route == ROUTE_HISTORY || route == ROUTE_DOWNLOADS || route == ROUTE_PLAYER || route == ROUTE_SOURCES
 
     Scaffold(
         bottomBar = {
@@ -96,6 +98,12 @@ private fun AppNav() {
                         onClick = { nav.goToTab(ROUTE_HOME) },
                         icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                         label = { Text("Beranda") },
+                    )
+                    NavigationBarItem(
+                        selected = route == ROUTE_HISTORY,
+                        onClick = { nav.goToTab(ROUTE_HISTORY) },
+                        icon = { Text("↺") },
+                        label = { Text("Riwayat") },
                     )
                     NavigationBarItem(
                         selected = route == ROUTE_DOWNLOADS,
@@ -126,6 +134,9 @@ private fun AppNav() {
         ) {
             composable(ROUTE_HOME) {
                 HomeScreen(onOpen = { source, id -> nav.navigate("detail?source=${Uri.encode(source)}&id=${Uri.encode(id)}") })
+            }
+            composable(ROUTE_HISTORY) {
+                HistoryScreen(onOpen = { source, id -> nav.navigate("detail?source=${Uri.encode(source)}&id=${Uri.encode(id)}") })
             }
             composable(ROUTE_DOWNLOADS) {
                 DownloadTestScreen(

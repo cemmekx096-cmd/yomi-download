@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,12 +92,24 @@ fun DetailScreen(
         topBar = {
             TopAppBar(
                 title = { Text(detail?.title ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                actions = {
+                    TextButton(onClick = vm::toggleFavorite, enabled = vm.canFavorite) {
+                        Text(if (vm.isFavorite) "♥ Disukai" else "♡ Suka")
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 },
             )
+        },
+        floatingActionButton = {
+            vm.resume?.let { info ->
+                ExtendedFloatingActionButton(
+                    onClick = { if (vm.resolvingUrl == null) vm.playResume(onPlay) },
+                ) { Text(info.text) }
+            }
         },
     ) { padding ->
         when {
@@ -115,7 +128,7 @@ fun DetailScreen(
 
             else -> LazyColumn(
                 modifier = Modifier.padding(padding),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item { Header(detail) }

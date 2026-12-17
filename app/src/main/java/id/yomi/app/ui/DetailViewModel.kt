@@ -16,7 +16,10 @@ import id.yomi.app.download.manager.EpisodeKey
 import id.yomi.app.download.manager.EpisodeTaskBuilder
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.download.tracks.LocalTrackFiles
+import id.yomi.app.library.DetailProgress
+import id.yomi.app.library.ResumeInfo
 import id.yomi.app.library.SeriesIds
+import id.yomi.app.library.db.entity.LibraryEpisodeEntity
 import id.yomi.app.library.SourceAnimeData
 import id.yomi.app.library.SourceEpisodeData
 import id.yomi.app.library.SourceSeriesMapper
@@ -96,6 +99,15 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
                 android.util.Log.w("YomiLibrary", "Gagal membaca status Disukai: $e")
             }
         }
+        viewModelScope.launch {
+            try {
+                library.observeEpisodes(seriesId).collect(::onLibraryEpisodes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("YomiLibrary", "Gagal membaca episode dari pustaka: $e")
+            }
+        }
         load()
     }
 
@@ -123,10 +135,36 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
 
     /** Membaca ulang catatan tontonan; dipanggil saat layar kembali tampil dan setelah daftar episode dimuat. */
     fun refreshProgress() {
+        // Pustaka sudah punya baris episode: ia yang jadi sumber (diperbarui otomatis). Catatan lama hanya cadangan.
+        if (libraryRows.isNotEmpty()) return
         val sourceKey = EpisodeKey.sourceKey(source.name)
         progress = episodes.mapNotNull { e ->
             watchStore.get("ep:" + EpisodeKey.compose(sourceKey, e.url))?.let { e.url to it }
         }.toMap()
+    }
+
+    private var libraryRows: List<LibraryEpisodeEntity> = emptyList()
+
+    /** Tombol lanjut nonton; null bila belum ada episode tersimpan di pustaka. */
+    var resume by mutableStateOf<ResumeInfo?>(null)
+        private set
+
+    private fun onLibraryEpisodes(rows: List<LibraryEpisodeEntity>) {
+        libraryRows = rows
+        if (rows.isEmpty()) {
+            resume = null
+            return
+        }
+        val key = EpisodeKey.sourceKey(source.name)
+        progress = DetailProgress.byUrl(rows, key)
+        resume = DetailProgress.resume(rows, key)
+    }
+
+    /** Memutar episode tujuan tombol lanjut nonton. */
+    fun playResume(onReady: (PlayRequest.Stream) -> Unit) {
+        val target = resume ?: return
+        val episode = episodes.firstOrNull { it.url == target.episodeUrl } ?: return
+        play(episode, onReady)
     }
 
     /** Meminta link video episode lalu memasukkannya ke antrean unduhan. */

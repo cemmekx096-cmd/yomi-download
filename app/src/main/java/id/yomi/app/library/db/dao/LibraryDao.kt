@@ -4,6 +4,7 @@ package id.yomi.app.library.db.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
+import id.yomi.app.library.HistoryRow
 import id.yomi.app.library.db.entity.EpisodeCountRow
 import id.yomi.app.library.db.entity.LibraryEpisodeEntity
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
@@ -49,6 +50,15 @@ interface LibraryDao {
 
     @Query("SELECT * FROM library_episodes WHERE seriesId = :seriesId ORDER BY sortIndex")
     fun observeEpisodes(seriesId: String): Flow<List<LibraryEpisodeEntity>>
+
+    @Query(
+        "SELECT s.seriesId AS seriesId, s.title AS title, s.coverUrl AS coverUrl, e.episodeId AS episodeId, " +
+            "e.number AS number, e.positionMs AS positionMs, e.watched AS watched, " +
+            "e.lastWatchedAtMillis AS lastWatchedAtMillis " +
+            "FROM library_episodes e JOIN library_series s ON s.seriesId = e.seriesId " +
+            "WHERE e.lastWatchedAtMillis > 0 ORDER BY e.lastWatchedAtMillis DESC LIMIT 1000",
+    )
+    fun observeHistoryRows(): Flow<List<HistoryRow>>
 
     @Query(
         "SELECT seriesId, COUNT(*) AS total, SUM(watched) AS watched, SUM(isNew) AS newCount " +
