@@ -112,4 +112,22 @@ class EpisodeSyncTest {
     @Test fun emptyFetchedGivesNothing() {
         assertTrue(merge(existing = listOf(old("a")), fetched = emptyList()).isEmpty())
     }
+
+    @Test fun newCountCountsOnlyUnknownEpisodesFlaggedNew() {
+        val existing = listOf(old("a"), old("b"))
+        val merged = merge(existing = existing, fetched = listOf(src("a"), src("b"), src("c"), src("d")))
+        assertEquals(2, EpisodeSync.newCount(existing, merged))
+    }
+
+    @Test fun newCountIsZeroOnFirstSyncAndWhenNothingChanged() {
+        val first = merge(fetched = listOf(src("a"), src("b")))
+        assertEquals(0, EpisodeSync.newCount(emptyList(), first))
+        assertEquals(0, EpisodeSync.newCount(first, merge(existing = first, fetched = listOf(src("a"), src("b")))))
+    }
+
+    @Test fun newCountIgnoresRowsAlreadyFlaggedNewBefore() {
+        val existing = listOf(old("a"), old("b") { copy(isNew = true) })
+        val merged = merge(existing = existing, fetched = listOf(src("a"), src("b")))
+        assertEquals(0, EpisodeSync.newCount(existing, merged))
+    }
 }

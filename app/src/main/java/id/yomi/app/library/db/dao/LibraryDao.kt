@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import id.yomi.app.library.HistoryRow
+import id.yomi.app.library.UpdateRow
 import id.yomi.app.library.db.entity.EpisodeCountRow
 import id.yomi.app.library.db.entity.LibraryEpisodeEntity
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
@@ -59,6 +60,23 @@ interface LibraryDao {
             "WHERE e.lastWatchedAtMillis > 0 ORDER BY e.lastWatchedAtMillis DESC LIMIT 1000",
     )
     fun observeHistoryRows(): Flow<List<HistoryRow>>
+
+    /** Episode baru milik anime yang disukai, terbaru di atas (untuk tab Diperbarui). */
+    @Query(
+        "SELECT s.seriesId AS seriesId, s.title AS title, s.coverUrl AS coverUrl, e.episodeId AS episodeId, " +
+            "e.number AS number, e.firstSeenAtMillis AS firstSeenAtMillis " +
+            "FROM library_episodes e JOIN library_series s ON s.seriesId = e.seriesId " +
+            "WHERE e.isNew = 1 AND s.isFavorite = 1 ORDER BY e.firstSeenAtMillis DESC LIMIT 1000",
+    )
+    fun observeUpdateRows(): Flow<List<UpdateRow>>
+
+    /** Id semua anime yang disukai, untuk cek episode baru. */
+    @Query("SELECT seriesId FROM library_series WHERE isFavorite = 1 ORDER BY favoriteAtMillis DESC")
+    suspend fun favoriteIds(): List<String>
+
+    /** Menandai semua episode baru sebagai sudah dilihat; mengembalikan jumlah baris yang berubah. */
+    @Query("UPDATE library_episodes SET isNew = 0 WHERE isNew = 1")
+    suspend fun clearAllNew(): Int
 
     @Query(
         "SELECT seriesId, COUNT(*) AS total, SUM(watched) AS watched, SUM(isNew) AS newCount " +

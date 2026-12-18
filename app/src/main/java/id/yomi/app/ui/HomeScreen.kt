@@ -81,10 +81,16 @@ fun HomeScreen(
                     onClick = { vm.selectTab(HomeViewModel.Tab.FAVORITES) },
                     text = { Text("Disukai (${vm.favorites.size})") },
                 )
+                Tab(
+                    selected = vm.tab == HomeViewModel.Tab.UPDATES,
+                    onClick = { vm.selectTab(HomeViewModel.Tab.UPDATES) },
+                    text = { Text("Diperbarui") },
+                )
             }
             when (vm.tab) {
                 HomeViewModel.Tab.EXPLORE -> ExploreGrid(vm, gridState) { ref -> onOpen(vm.selectedKey, ref) }
                 HomeViewModel.Tab.FAVORITES -> FavoritesGrid(vm.favorites, onOpen)
+                HomeViewModel.Tab.UPDATES -> UpdatesTab(onOpen)
             }
         }
     }

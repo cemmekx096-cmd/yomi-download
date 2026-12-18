@@ -19,6 +19,12 @@ data class SourceEpisodeData(
 /** Menggabungkan daftar episode dari sumber dengan baris yang sudah tersimpan. Murni. */
 object EpisodeSync {
 
+    /** Jumlah episode yang baru ditemukan (belum ada di [existing]) dan ditandai baru di hasil [merged]. */
+    fun newCount(existing: List<LibraryEpisodeEntity>, merged: List<LibraryEpisodeEntity>): Int {
+        val known = existing.mapTo(HashSet()) { it.episodeId }
+        return merged.count { it.isNew && it.episodeId !in known }
+    }
+
     /** Id episode di pustaka; sama dengan id unduhan dan kunci catatan tontonan ("<kunci sumber>/<url>"). */
     fun episodeId(sourceKey: String, url: String): String = EpisodeKey.compose(sourceKey, url)
 

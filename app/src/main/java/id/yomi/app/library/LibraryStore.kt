@@ -43,6 +43,16 @@ class LibraryStore(
     fun historyGroups(): Flow<List<DatedGroup<HistoryItem>>> =
         dao.observeHistoryRows().map { HistoryBuilder.build(it, TimeZone.getDefault()) }
 
+    /** Tab Diperbarui: episode baru anime yang disukai, per hari, terbaru di atas. */
+    fun updateGroups(): Flow<List<DatedGroup<UpdateItem>>> =
+        dao.observeUpdateRows().map { UpdatesBuilder.build(it, TimeZone.getDefault()) }
+
+    /** Id semua anime yang disukai. */
+    suspend fun favoriteIds(): List<String> = dao.favoriteIds()
+
+    /** Menandai semua episode baru sebagai sudah dilihat. */
+    suspend fun markUpdatesSeen(): Int = dao.clearAllNew()
+
     /** Semua episode satu anime (urutan sumber); berubah langsung saat tontonan dicatat. */
     fun observeEpisodes(id: SeriesId): Flow<List<LibraryEpisodeEntity>> = dao.observeEpisodes(id.value)
 
@@ -62,15 +72,18 @@ class LibraryStore(
     /**
      * Menyimpan daftar episode dari sumber ke pustaka (anime harus sudah tersimpan lewat [saveFromSource]).
      * [legacy] memberi catatan tontonan lama untuk episode yang belum pernah ditonton di pustaka.
+     * Mengembalikan jumlah episode baru yang ditemukan.
      */
     suspend fun syncEpisodes(
         seriesId: SeriesId,
         sourceKey: String,
         fetched: List<SourceEpisodeData>,
         legacy: (episodeId: String) -> WatchProgress?,
-    ) {
-        val merged = EpisodeSync.merge(seriesId.value, sourceKey, dao.episodes(seriesId.value), fetched, now(), legacy)
+    ): Int {
+        val existing = dao.episodes(seriesId.value)
+        val merged = EpisodeSync.merge(seriesId.value, sourceKey, existing, fetched, now(), legacy)
         dao.upsertEpisodes(merged)
+        return EpisodeSync.newCount(existing, merged)
     }
 
     /** Mencatat tontonan dari pemutar ke baris episode; diabaikan bila episode belum tersimpan. */

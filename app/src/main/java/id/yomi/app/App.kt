@@ -5,7 +5,9 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import eu.kanade.tachiyomi.compat.AppContext
 import id.yomi.app.download.DownloadEngine
+import id.yomi.app.library.LibraryRefresher
 import id.yomi.app.library.LibraryStore
+import id.yomi.app.work.UpdateScheduler
 import id.yomi.app.sources.SourceSelection
 import id.yomi.app.library.db.LibraryDatabase
 import okhttp3.Interceptor
@@ -18,10 +20,18 @@ class App : Application(), ImageLoaderFactory {
     /** Pustaka pengguna (disukai, riwayat), dibuat sekali. */
     val library: LibraryStore by lazy { LibraryStore(LibraryDatabase.get(this).libraryDao()) }
 
+    /** Cek episode baru; dipakai layar Diperbarui dan pekerja latar belakang. */
+    val refresher: LibraryRefresher by lazy { LibraryRefresher(library) }
+
     override fun onCreate() {
         super.onCreate()
         AppContext.app = this
         engine.start()
+        try {
+            UpdateScheduler.schedule(this)
+        } catch (e: Exception) {
+            android.util.Log.w("YomiUpdates", "Gagal menjadwalkan cek episode baru: $e")
+        }
     }
 
     /** Poster dimuat lewat OkHttp yang sama dengan extension, dengan Referer dan User-Agent milik sumber. */

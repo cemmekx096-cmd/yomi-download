@@ -72,6 +72,8 @@ dependencies {
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("androidx.preference:preference-ktx:1.2.1")
+    // WorkManager: cek episode baru berkala. Sejak 2.9.0 CoroutineWorker ada di work-runtime (ktx kosong).
+    implementation("androidx.work:work-runtime:2.9.1")
 
     // Database (Room 2.6.1: versi stabil lama yang cocok dengan AGP 8.5.2 dan compileSdk 34)
     val roomVersion = "2.6.1"
