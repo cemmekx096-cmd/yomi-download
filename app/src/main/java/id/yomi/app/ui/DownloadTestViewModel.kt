@@ -141,7 +141,19 @@ class DownloadTestViewModel(app: Application) : AndroidViewModel(app) {
             speedLimitKbps = appliedLimitKbps,
             connectionsPerHost = engine.config.settings.connectionsPerHost,
         )
-        launchCommand { engine.manager.applySettings(settings) }
+        launchCommand {
+            engine.manager.applySettings(settings)
+            // Simpan juga ke pengaturan app supaya bertahan setelah app ditutup.
+            getApplication<App>().settings.update {
+                it.copy(
+                    downloads = it.downloads.copy(
+                        maxConcurrentTasks = settings.maxConcurrentTasks,
+                        connectionsPerFile = settings.connectionsPerFile,
+                        speedLimitKbps = settings.speedLimitKbps,
+                    ),
+                )
+            }
+        }
     }
 
     /** Menjalankan perintah di viewModelScope; galat dicatat dan ditampilkan, tidak menutup app. */

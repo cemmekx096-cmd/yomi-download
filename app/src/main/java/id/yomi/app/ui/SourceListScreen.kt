@@ -32,13 +32,20 @@ import id.yomi.app.sources.StatusLevel
 /** Layar Sumber: semua sumber dengan status, saklar aktif, tombol uji; ketuk untuk pengaturannya. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SourceListScreen(onOpen: (String) -> Unit, vm: SourceListViewModel = viewModel()) {
+fun SourceListScreen(onOpen: (String) -> Unit, onOpenSettings: () -> Unit, vm: SourceListViewModel = viewModel()) {
     val disabled by Sources.disabled.collectAsState()
     // Dibaca agar layar menggambar ulang setelah uji sumber selesai.
     @Suppress("UNUSED_VARIABLE") val tick = vm.healthTick
     val now = System.currentTimeMillis()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Sumber") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Sumber") },
+                actions = { TextButton(onClick = onOpenSettings) { Text("Pengaturan") } },
+            )
+        },
+    ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
             items(vm.keys, key = { it }) { key ->
                 val status = SourceStatusText.view(vm.health(key), now)

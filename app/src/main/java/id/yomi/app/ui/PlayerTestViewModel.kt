@@ -14,6 +14,7 @@ import id.yomi.app.library.LibraryWatchStore
 import id.yomi.app.player.ClockFormat
 import id.yomi.app.player.PlayableFile
 import id.yomi.app.player.PlayerInput
+import id.yomi.app.player.IncognitoWatchStore
 import id.yomi.app.player.PrefsWatchStore
 import id.yomi.app.player.PlayerInputResult
 import id.yomi.app.player.PlayerSource
@@ -26,7 +27,14 @@ import id.yomi.app.player.YomiPlayer
 @UnstableApi
 class PlayerTestViewModel(app: Application) : AndroidViewModel(app) {
 
-    val player = YomiPlayer(app, LibraryWatchStore(PrefsWatchStore(app), (app as App).library))
+    val player = YomiPlayer(
+        app,
+        LibraryWatchStore(
+            IncognitoWatchStore(PrefsWatchStore(app)) { (app as App).settings.settings.value.incognito },
+            (app as App).library,
+            incognito = { (app as App).settings.settings.value.incognito },
+        ),
+    )
 
     /** Catatan singkat bila video dilanjutkan dari catatan tontonan, null bila mulai dari awal. */
     var resumeNote by mutableStateOf<String?>(null)

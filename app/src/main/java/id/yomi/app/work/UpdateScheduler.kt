@@ -7,19 +7,27 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import id.yomi.app.settings.UpdateSchedulePlan
 import java.util.concurrent.TimeUnit
 
-/** Menjadwalkan cek episode baru berkala di latar belakang (minimal 15 menit menurut WorkManager). */
+/** Menjadwalkan cek episode baru berkala di latar belakang sesuai pengaturan pengguna. */
 object UpdateScheduler {
     const val WORK_NAME = "yomi-cek-episode-baru"
-    const val INTERVAL_HOURS = 6L
 
-    /** Aman dipanggil tiap app dibuka: jadwal yang sudah ada dipertahankan (KEEP). */
-    fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<UpdateWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .build()
-        WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+    /**
+     * Menerapkan [plan]: mati = batalkan jadwal; tiap N jam = buat atau perbarui jadwal tunggal.
+     * Aman dipanggil berulang (tiap app dibuka dan tiap pengaturan berubah).
+     */
+    fun apply(context: Context, plan: UpdateSchedulePlan) {
+        val wm = WorkManager.getInstance(context)
+        when (plan) {
+            UpdateSchedulePlan.Disabled -> wm.cancelUniqueWork(WORK_NAME)
+            is UpdateSchedulePlan.Every -> {
+                val request = PeriodicWorkRequestBuilder<UpdateWorker>(plan.hours.toLong(), TimeUnit.HOURS)
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .build()
+                wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+            }
+        }
     }
 }

@@ -40,6 +40,7 @@ import id.yomi.app.ui.PendingPlay
 import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
 import id.yomi.app.ui.HistoryScreen
+import id.yomi.app.ui.SettingsScreen
 import id.yomi.app.ui.SourceListScreen
 import id.yomi.app.ui.SourceSettingsScreen
 
@@ -80,6 +81,7 @@ private const val ROUTE_DOWNLOADS = "downloads"
 private const val ROUTE_PLAYER = "player"
 private const val ROUTE_SOURCES = "sources"
 private const val ROUTE_HISTORY = "history"
+private const val ROUTE_SETTINGS = "settings"
 
 @Composable
 private fun AppNav() {
@@ -150,7 +152,13 @@ private fun AppNav() {
                 PlayerTestScreen()
             }
             composable(ROUTE_SOURCES) {
-                SourceListScreen(onOpen = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") })
+                SourceListScreen(
+                    onOpen = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") },
+                    onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
+                )
+            }
+            composable(ROUTE_SETTINGS) {
+                SettingsScreen(onBack = { nav.popBackStack() })
             }
             composable(
                 route = "sourcedetail/{key}",

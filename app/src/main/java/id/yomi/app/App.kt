@@ -7,7 +7,17 @@ import eu.kanade.tachiyomi.compat.AppContext
 import id.yomi.app.download.DownloadEngine
 import id.yomi.app.library.LibraryRefresher
 import id.yomi.app.library.LibraryStore
+import id.yomi.app.settings.EngineSettingsMapper
+import id.yomi.app.settings.PrefsSettingsRepository
+import id.yomi.app.settings.UpdateSchedulePlan
 import id.yomi.app.work.UpdateScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import id.yomi.app.sources.SourceSelection
 import id.yomi.app.library.db.LibraryDatabase
 import okhttp3.Interceptor
@@ -23,14 +33,37 @@ class App : Application(), ImageLoaderFactory {
     /** Cek episode baru; dipakai layar Diperbarui dan pekerja latar belakang. */
     val refresher: LibraryRefresher by lazy { LibraryRefresher(library) }
 
+    /** Pengaturan pengguna (tersimpan). */
+    val settings: PrefsSettingsRepository by lazy { PrefsSettingsRepository(this) }
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     override fun onCreate() {
         super.onCreate()
         AppContext.app = this
         engine.start()
-        try {
-            UpdateScheduler.schedule(this)
-        } catch (e: Exception) {
-            android.util.Log.w("YomiUpdates", "Gagal menjadwalkan cek episode baru: $e")
+        // Pengaturan yang langsung berlaku: jadwal cek episode baru dan batas mesin unduhan.
+        appScope.launch {
+            settings.settings.map { it.home.autoUpdateEveryHours }.distinctUntilChanged().collect { hours ->
+                try {
+                    UpdateScheduler.apply(this@App, UpdateSchedulePlan.of(hours))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("YomiSettings", "Gagal menjadwalkan cek episode baru: $e")
+                }
+            }
+        }
+        appScope.launch {
+            settings.settings.map { it.downloads }.distinctUntilChanged().collect { d ->
+                try {
+                    engine.manager.applySettings(EngineSettingsMapper.from(d, engine.config.settings))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("YomiSettings", "Gagal menerapkan pengaturan unduhan: $e")
+                }
+            }
         }
     }
 

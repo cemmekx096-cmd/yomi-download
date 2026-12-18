@@ -29,8 +29,8 @@ data class DisplaySettings(
 )
 
 data class HomeSettings(
-    /** Null = pembaruan otomatis mati. Contoh 6, 12, 24. */
-    val autoUpdateEveryHours: Int? = null,
+    /** Null = pembaruan otomatis mati. Contoh 6, 12, 24. Bawaan 6 jam (diubah dari null di Batch 61). */
+    val autoUpdateEveryHours: Int? = 6,
     val showNewEpisodeBadge: Boolean = true,
     val refreshMetadataOnUpdate: Boolean = false,
 )
