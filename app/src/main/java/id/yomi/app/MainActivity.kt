@@ -172,13 +172,7 @@ private fun AppNav() {
                 route = "sourcedetail/{key}",
                 arguments = listOf(navArgument("key") { type = NavType.StringType }),
             ) {
-                SourceSettingsScreen(
-                    onBack = { nav.popBackStack() },
-                    onOpenStats = { nav.navigate(ROUTE_STATS) },
-                )
-            }
-            composable(ROUTE_STATS) {
-                StatsScreen(onBack = { nav.popBackStack() })
+                SourceSettingsScreen(onBack = { nav.popBackStack() })
             }
             composable(
                 route = "detail?source={source}&id={id}",
