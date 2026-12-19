@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import id.yomi.app.library.HistoryRow
 import id.yomi.app.library.UpdateRow
+import id.yomi.app.stats.SeriesStatsRow
 import id.yomi.app.library.db.entity.EpisodeCountRow
 import id.yomi.app.library.db.entity.LibraryEpisodeEntity
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
@@ -69,6 +70,17 @@ interface LibraryDao {
             "WHERE e.isNew = 1 AND s.isFavorite = 1 ORDER BY e.firstSeenAtMillis DESC LIMIT 1000",
     )
     fun observeUpdateRows(): Flow<List<UpdateRow>>
+
+    /** Satu baris ringkasan per anime untuk layar Statistik (dijumlah di SQL). */
+    @Query(
+        "SELECT s.seriesId AS seriesId, s.origin AS origin, s.isFavorite AS isFavorite, " +
+            "COUNT(e.episodeId) AS episodeCount, " +
+            "COALESCE(SUM(e.watched), 0) AS watchedCount, " +
+            "COALESCE(SUM(CASE WHEN e.watched = 0 AND e.positionMs > 0 THEN 1 ELSE 0 END), 0) AS partialCount, " +
+            "COALESCE(SUM(CASE WHEN e.watched = 1 THEN COALESCE(e.durationMs, 0) ELSE e.positionMs END), 0) AS watchedMs " +
+            "FROM library_series s LEFT JOIN library_episodes e ON e.seriesId = s.seriesId GROUP BY s.seriesId",
+    )
+    fun observeStatsRows(): Flow<List<SeriesStatsRow>>
 
     /** Id semua anime yang disukai, untuk cek episode baru. */
     @Query("SELECT seriesId FROM library_series WHERE isFavorite = 1 ORDER BY favoriteAtMillis DESC")

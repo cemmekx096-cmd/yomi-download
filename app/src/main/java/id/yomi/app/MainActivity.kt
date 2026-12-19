@@ -42,6 +42,7 @@ import id.yomi.app.ui.PlayerTestScreen
 import id.yomi.app.ui.HistoryScreen
 import id.yomi.app.ui.SettingsScreen
 import id.yomi.app.ui.SourceListScreen
+import id.yomi.app.ui.StatsScreen
 import id.yomi.app.ui.SourceSettingsScreen
 
 class MainActivity : ComponentActivity() {
@@ -82,6 +83,7 @@ private const val ROUTE_PLAYER = "player"
 private const val ROUTE_SOURCES = "sources"
 private const val ROUTE_HISTORY = "history"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_STATS = "stats"
 
 @Composable
 private fun AppNav() {
@@ -158,13 +160,25 @@ private fun AppNav() {
                 )
             }
             composable(ROUTE_SETTINGS) {
-                SettingsScreen(onBack = { nav.popBackStack() })
+                SettingsScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenStats = { nav.navigate(ROUTE_STATS) },
+                )
+            }
+            composable(ROUTE_STATS) {
+                StatsScreen(onBack = { nav.popBackStack() })
             }
             composable(
                 route = "sourcedetail/{key}",
                 arguments = listOf(navArgument("key") { type = NavType.StringType }),
             ) {
-                SourceSettingsScreen(onBack = { nav.popBackStack() })
+                SourceSettingsScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenStats = { nav.navigate(ROUTE_STATS) },
+                )
+            }
+            composable(ROUTE_STATS) {
+                StatsScreen(onBack = { nav.popBackStack() })
             }
             composable(
                 route = "detail?source={source}&id={id}",

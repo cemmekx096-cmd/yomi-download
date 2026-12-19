@@ -7,7 +7,9 @@ import eu.kanade.tachiyomi.compat.AppContext
 import id.yomi.app.download.DownloadEngine
 import id.yomi.app.library.LibraryRefresher
 import id.yomi.app.library.LibraryStore
+import id.yomi.app.contract.StatsRepository
 import id.yomi.app.settings.EngineSettingsMapper
+import id.yomi.app.stats.StatsStore
 import id.yomi.app.settings.PrefsSettingsRepository
 import id.yomi.app.settings.UpdateSchedulePlan
 import id.yomi.app.work.UpdateScheduler
@@ -32,6 +34,11 @@ class App : Application(), ImageLoaderFactory {
 
     /** Cek episode baru; dipakai layar Diperbarui dan pekerja latar belakang. */
     val refresher: LibraryRefresher by lazy { LibraryRefresher(library) }
+
+    /** Statistik pustaka dan unduhan, dihitung langsung dari database. */
+    val stats: StatsRepository by lazy {
+        StatsStore(LibraryDatabase.get(this).libraryDao(), engine.database.downloadTaskDao())
+    }
 
     /** Pengaturan pengguna (tersimpan). */
     val settings: PrefsSettingsRepository by lazy { PrefsSettingsRepository(this) }

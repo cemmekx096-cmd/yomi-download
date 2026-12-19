@@ -1,6 +1,7 @@
 // app/src/main/java/id/yomi/app/download/db/dao/DownloadTaskDao.kt
 package id.yomi.app.download.db.dao
 
+import id.yomi.app.stats.DownloadStatsRow
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -126,6 +127,13 @@ interface DownloadTaskDao {
             "ORDER BY MAX(completedAtMillis) DESC",
     )
     fun observeDownloadedSeries(): Flow<List<DownloadedSeriesRow>>
+
+    /** Unduhan selesai dan gagal untuk layar Statistik. */
+    @Query(
+        "SELECT episodeId, status, bytesDone, createdAtMillis, completedAtMillis " +
+            "FROM download_tasks WHERE status IN ('COMPLETED', 'FAILED')",
+    )
+    fun observeStatsRows(): Flow<List<DownloadStatsRow>>
 
     // ------------------------------------------------------------ penjadwalan dan antrean
 

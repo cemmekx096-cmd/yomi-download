@@ -15,13 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.yomi.app.settings.SettingsChoices
 
 /** Pengaturan app. Hanya berisi pengaturan yang sudah benar-benar berlaku. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
+fun SettingsScreen(onBack: () -> Unit, onOpenStats: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val s by vm.settings.collectAsState()
 
     Scaffold(
@@ -33,6 +34,9 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            TextButton(onClick = onOpenStats, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Lihat Statistik ›") }
+            HorizontalDivider()
+
             SettingsHeader("Umum")
             SwitchRow(
                 title = "Mode penyamaran",
