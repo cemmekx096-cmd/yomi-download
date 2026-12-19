@@ -27,6 +27,8 @@ data class EpisodeDownloadInput(
     val quality: String?,
     /** Link subtitle yang sudah siap diunduh (http, atau file:// salinan staging), atau null. */
     val subtitleUrl: String? = null,
+    /** False untuk Mode penyamaran: unduhan tidak dicatat di daftar Selesai. */
+    val recordInHistory: Boolean = true,
 )
 
 /**
@@ -56,6 +58,7 @@ object EpisodeTaskBuilder {
             videoVariantId = input.quality,
             extraTracks = listOfNotNull(subtitleTrack(input.subtitleUrl)),
             outputExtension = if (hls) "ts" else TestTaskBuilder.extensionOf(path),
+            recordInHistory = input.recordInHistory,
         )
     }
 

@@ -23,7 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -70,7 +70,7 @@ fun HomeScreen(
             if (vm.tab == HomeViewModel.Tab.EXPLORE && vm.sourceKeys.size > 1) {
                 SourcePicker(vm)
             }
-            TabRow(selectedTabIndex = vm.tab.ordinal) {
+            ScrollableTabRow(selectedTabIndex = vm.tab.ordinal, edgePadding = 0.dp) {
                 Tab(
                     selected = vm.tab == HomeViewModel.Tab.EXPLORE,
                     onClick = { vm.selectTab(HomeViewModel.Tab.EXPLORE) },
@@ -86,11 +86,17 @@ fun HomeScreen(
                     onClick = { vm.selectTab(HomeViewModel.Tab.UPDATES) },
                     text = { Text("Diperbarui") },
                 )
+                Tab(
+                    selected = vm.tab == HomeViewModel.Tab.DOWNLOADS,
+                    onClick = { vm.selectTab(HomeViewModel.Tab.DOWNLOADS) },
+                    text = { Text("Unduhan") },
+                )
             }
             when (vm.tab) {
                 HomeViewModel.Tab.EXPLORE -> ExploreGrid(vm, gridState) { ref -> onOpen(vm.selectedKey, ref) }
                 HomeViewModel.Tab.FAVORITES -> FavoritesGrid(vm.favorites, onOpen)
                 HomeViewModel.Tab.UPDATES -> UpdatesTab(onOpen)
+                HomeViewModel.Tab.DOWNLOADS -> DownloadsTab(onOpen)
             }
         }
     }

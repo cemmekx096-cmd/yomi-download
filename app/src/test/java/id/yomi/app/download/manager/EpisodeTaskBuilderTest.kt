@@ -16,6 +16,7 @@ class EpisodeTaskBuilderTest {
         series: String = "Drama Bagus",
         episodeName: String = "Episode 3",
         subtitleUrl: String? = null,
+        recordInHistory: Boolean = true,
     ) = EpisodeDownloadInput(
         sourceKey = "kisskh",
         sourceName = "KissKH",
@@ -30,7 +31,16 @@ class EpisodeTaskBuilderTest {
         kind = kind,
         quality = "720p",
         subtitleUrl = subtitleUrl,
+        recordInHistory = recordInHistory,
     )
+
+    @Test fun `dicatat di daftar selesai secara bawaan`() {
+        assertEquals(true, EpisodeTaskBuilder.build(input()).recordInHistory)
+    }
+
+    @Test fun `mode penyamaran tidak dicatat di daftar selesai`() {
+        assertEquals(false, EpisodeTaskBuilder.build(input(recordInHistory = false)).recordInHistory)
+    }
 
     @Test fun `HLS menjadi tugas HLS berekstensi ts`() {
         val t = EpisodeTaskBuilder.build(input())

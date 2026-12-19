@@ -257,6 +257,7 @@ class DetailViewModel(app: Application, handle: SavedStateHandle) : AndroidViewM
             kind = resolved.source.kind,
             quality = resolved.quality,
             subtitleUrl = subtitle,
+            recordInHistory = !getApplication<App>().settings.settings.value.incognito,
         )
         try {
             getApplication<App>().engine.add(EpisodeTaskBuilder.build(input))
