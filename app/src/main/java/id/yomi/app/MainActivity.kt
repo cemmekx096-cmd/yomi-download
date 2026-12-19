@@ -206,4 +206,3 @@ private fun NavController.goToTab(route: String) {
         restoreState = true
     }
 }
-
