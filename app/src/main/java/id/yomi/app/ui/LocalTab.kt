@@ -1,6 +1,7 @@
 // app/src/main/java/id/yomi/app/ui/LocalTab.kt
 package id.yomi.app.ui
 
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.yomi.app.library.SeriesIds
 
 /** Tab "Dari perangkat": pilih folder anime, pindai ulang, dan lihat daftar anime lokal. */
 @Composable
-fun LocalTab(vm: LocalTabViewModel = viewModel()) {
+fun LocalTab(onOpen: (sourceKey: String, ref: String) -> Unit, vm: LocalTabViewModel = viewModel()) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.pick(uri)
     }
+    // Pemilih folder dibuka di Yomi/ (penyimpanan utama) bila ada; selain itu di tempat bawaan.
+    val startAt = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Yomi")
     Column {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
@@ -30,7 +34,7 @@ fun LocalTab(vm: LocalTabViewModel = viewModel()) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { picker.launch(null) }) {
+                Button(onClick = { picker.launch(startAt) }) {
                     Text(if (vm.folderLabel == null) "Pilih folder" else "Ganti folder")
                 }
                 if (vm.folderLabel != null) {
@@ -45,8 +49,8 @@ fun LocalTab(vm: LocalTabViewModel = viewModel()) {
         }
         SeriesGrid(
             series = vm.series,
-            emptyText = "Belum ada anime. Pilih folder yang berisi subfolder per anime, tiap subfolder berisi file video episodenya.",
-            onClick = null,
+            emptyText = "Belum ada anime. Pilih folder Yomi (yang punya subfolder localanime) atau folder yang berisi subfolder per anime; tiap subfolder berisi file video episodenya.",
+            onClick = { series -> SeriesIds.parse(series.id.value)?.let { onOpen(it.first, it.second) } },
         )
     }
 }

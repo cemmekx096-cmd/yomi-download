@@ -106,7 +106,7 @@ fun HomeScreen(
                 )
                 HomeViewModel.Tab.UPDATES -> UpdatesTab(onOpen)
                 HomeViewModel.Tab.DOWNLOADS -> DownloadsTab(onOpen)
-                HomeViewModel.Tab.LOCAL -> LocalTab()
+                HomeViewModel.Tab.LOCAL -> LocalTab(onOpen)
             }
         }
     }

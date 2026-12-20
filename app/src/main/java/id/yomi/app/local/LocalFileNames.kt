@@ -30,6 +30,9 @@ object LocalFileNames {
         return path.ifBlank { "Penyimpanan utama" }
     }
 
+    /** Subfolder `localanime` di dalam folder root Yomi (huruf besar kecil diabaikan). */
+    fun isLocalAnimeFolder(name: String): Boolean = name.trim().equals("localanime", ignoreCase = true)
+
     /** Folder dan file tersembunyi (diawali titik) diabaikan. */
     fun isHidden(name: String): Boolean = name.startsWith(".")
 

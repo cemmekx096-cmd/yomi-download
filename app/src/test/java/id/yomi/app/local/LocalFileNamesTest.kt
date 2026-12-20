@@ -58,4 +58,11 @@ class LocalFileNamesTest {
         assertEquals("Penyimpanan utama", LocalFileNames.folderLabel("primary:"))
         assertEquals("raw", LocalFileNames.folderLabel("raw"))
     }
+
+    @Test fun localAnimeFolderNameIgnoresCaseAndSpaces() {
+        assertTrue(LocalFileNames.isLocalAnimeFolder("localanime"))
+        assertTrue(LocalFileNames.isLocalAnimeFolder(" LocalAnime "))
+        assertFalse(LocalFileNames.isLocalAnimeFolder("local anime"))
+        assertFalse(LocalFileNames.isLocalAnimeFolder("download"))
+    }
 }

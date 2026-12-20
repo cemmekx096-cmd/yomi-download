@@ -59,6 +59,9 @@ class LibraryStore(
     /** Semua episode satu anime (urutan sumber); berubah langsung saat tontonan dicatat. */
     fun observeEpisodes(id: SeriesId): Flow<List<LibraryEpisodeEntity>> = dao.observeEpisodes(id.value)
 
+    /** Baris anime di pustaka (null bila belum ada); berubah langsung. */
+    fun observeSeries(id: SeriesId): Flow<LibrarySeriesEntity?> = dao.observeSeries(id.value)
+
     /** Apakah anime ini disukai; false bila belum tersimpan. */
     fun isFavorite(id: SeriesId): Flow<Boolean> = dao.observeSeries(id.value).map { it?.isFavorite == true }
 

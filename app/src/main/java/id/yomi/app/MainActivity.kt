@@ -35,7 +35,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.yomi.app.ui.DetailScreen
 import id.yomi.app.ui.DownloadTestScreen
+import id.yomi.app.local.LocalIds
 import id.yomi.app.ui.HomeScreen
+import id.yomi.app.ui.LocalDetailScreen
 import id.yomi.app.ui.PendingPlay
 import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
@@ -137,10 +139,10 @@ private fun AppNav() {
             modifier = Modifier.padding(padding),
         ) {
             composable(ROUTE_HOME) {
-                HomeScreen(onOpen = { source, id -> nav.navigate("detail?source=${Uri.encode(source)}&id=${Uri.encode(id)}") })
+                HomeScreen(onOpen = { source, id -> nav.openSeries(source, id) })
             }
             composable(ROUTE_HISTORY) {
-                HistoryScreen(onOpen = { source, id -> nav.navigate("detail?source=${Uri.encode(source)}&id=${Uri.encode(id)}") })
+                HistoryScreen(onOpen = { source, id -> nav.openSeries(source, id) })
             }
             composable(ROUTE_DOWNLOADS) {
                 DownloadTestScreen(
@@ -175,6 +177,18 @@ private fun AppNav() {
                 SourceSettingsScreen(onBack = { nav.popBackStack() })
             }
             composable(
+                route = "localdetail?id={id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) {
+                LocalDetailScreen(
+                    onBack = { nav.popBackStack() },
+                    onPlay = { stream ->
+                        PendingPlay.request.value = stream
+                        nav.goToTab(ROUTE_PLAYER)
+                    },
+                )
+            }
+            composable(
                 route = "detail?source={source}&id={id}",
                 arguments = listOf(
                     navArgument("source") { type = NavType.StringType; defaultValue = "" },
@@ -190,6 +204,15 @@ private fun AppNav() {
                 )
             }
         }
+    }
+}
+
+/** Membuka halaman anime: anime lokal ke halamannya sendiri, sisanya ke halaman sumber. */
+private fun NavController.openSeries(source: String, id: String) {
+    if (source == LocalIds.SOURCE_KEY) {
+        navigate("localdetail?id=${Uri.encode(id)}")
+    } else {
+        navigate("detail?source=${Uri.encode(source)}&id=${Uri.encode(id)}")
     }
 }
 

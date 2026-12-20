@@ -15,7 +15,13 @@ class LocalTreeScanner(private val context: Context) {
     fun scan(tree: Uri): List<ScannedFolder> {
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val folders = ArrayList<ScannedFolder>()
-        for (child in children(tree, rootId)) {
+        // Bila yang dipilih folder root Yomi, anime ada di subfolder "localanime"; selain itu dianggap
+        // folder yang langsung berisi subfolder anime.
+        val top = children(tree, rootId)
+        val base = top.firstOrNull { it.isDir && LocalFileNames.isLocalAnimeFolder(it.name) }
+        val entries = if (base != null) children(tree, base.id) else top
+        Log.i(TAG, if (base != null) "Memakai subfolder localanime" else "Memakai folder terpilih langsung")
+        for (child in entries) {
             if (!child.isDir) continue
             if (LocalFileNames.isHidden(child.name)) continue
             val files = children(tree, child.id)
