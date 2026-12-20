@@ -64,5 +64,5 @@ object LibraryMapping {
 
     /** 12 menjadi "12", 12.5 menjadi "12.5". */
     fun numberText(number: Float): String =
-        number.toString()
+        if (number % 1f == 0f) number.toInt().toString() else number.toString()
 }
