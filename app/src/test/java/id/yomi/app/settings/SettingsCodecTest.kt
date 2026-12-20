@@ -31,7 +31,7 @@ class SettingsCodecTest {
     /** Setiap kolom diubah dari bawaannya. */
     private fun allChanged() = AppSettings(
         display = DisplaySettings(
-            themeMode = ThemeMode.DARK, colorScheme = ColorSchemeId.TEAL, pureBlackDark = true,
+            themeMode = ThemeMode.DARK, colorScheme = ColorSchemeId.TEAL_TURQUOISE, pureBlackDark = true,
             appLanguageTag = "id", startTab = StartTab.HISTORY, dateFormat = "dd/MM/yyyy", relativeTimestamps = false,
         ),
         home = HomeSettings(autoUpdateEveryHours = 12, showNewEpisodeBadge = false, refreshMetadataOnUpdate = true),
