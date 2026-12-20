@@ -5,7 +5,10 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import eu.kanade.tachiyomi.compat.AppContext
 import id.yomi.app.download.DownloadEngine
+import id.yomi.app.library.HistoryCleaner
+import id.yomi.app.library.LibraryHistoryPort
 import id.yomi.app.library.LibraryRefresher
+import id.yomi.app.player.PrefsWatchStore
 import id.yomi.app.library.LibraryStore
 import id.yomi.app.contract.StatsRepository
 import id.yomi.app.settings.EngineSettingsMapper
@@ -34,6 +37,11 @@ class App : Application(), ImageLoaderFactory {
 
     /** Cek episode baru; dipakai layar Diperbarui dan pekerja latar belakang. */
     val refresher: LibraryRefresher by lazy { LibraryRefresher(library) }
+
+    /** Menghapus anime dari Riwayat (database pustaka dan catatan tonton lama). */
+    val historyCleaner: HistoryCleaner by lazy {
+        HistoryCleaner(LibraryHistoryPort(LibraryDatabase.get(this).libraryDao()), PrefsWatchStore(this))
+    }
 
     /** Statistik pustaka dan unduhan, dihitung langsung dari database. */
     val stats: StatsRepository by lazy {

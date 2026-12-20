@@ -15,13 +15,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +48,33 @@ fun HistoryScreen(onOpen: (sourceKey: String, ref: String) -> Unit, vm: HistoryV
     val zone = TimeZone.getDefault()
     val now = System.currentTimeMillis()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Riwayat") }) }) { padding ->
+    var confirmClear by remember { mutableStateOf(false) }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Hapus seluruh riwayat?") },
+            text = { Text("Waktu dan posisi tonton dihapus. Tanda \"ditonton\" pada episode tetap ada.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    vm.clearAll()
+                }) { Text("Hapus") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Batal") } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Riwayat") },
+                actions = {
+                    TextButton(onClick = { confirmClear = true }, enabled = vm.groups.isNotEmpty()) { Text("Hapus semua") }
+                },
+            )
+        },
+    ) { padding ->
         when {
             vm.error != null -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Gagal memuat riwayat: ${vm.error}", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
@@ -63,7 +95,7 @@ fun HistoryScreen(onOpen: (sourceKey: String, ref: String) -> Unit, vm: HistoryV
                         )
                     }
                     items(group.items, key = { "h-${it.seriesId}" }) { item ->
-                        HistoryRowView(item, zone, onOpen)
+                        HistoryRowView(item, zone, onOpen, onRemove = { vm.remove(item.seriesId) })
                         HorizontalDivider()
                     }
                 }
@@ -73,7 +105,7 @@ fun HistoryScreen(onOpen: (sourceKey: String, ref: String) -> Unit, vm: HistoryV
 }
 
 @Composable
-private fun HistoryRowView(item: HistoryItem, zone: TimeZone, onOpen: (String, String) -> Unit) {
+private fun HistoryRowView(item: HistoryItem, zone: TimeZone, onOpen: (String, String) -> Unit, onRemove: () -> Unit) {
     val parsed = SeriesIds.parse(item.seriesId)
     Row(
         Modifier
@@ -98,5 +130,6 @@ private fun HistoryRowView(item: HistoryItem, zone: TimeZone, onOpen: (String, S
             Text(HistoryText.line(item), style = MaterialTheme.typography.bodySmall)
         }
         Text(HistoryText.time(item.watchedAtMillis, zone), style = MaterialTheme.typography.labelMedium)
+        TextButton(onClick = onRemove) { Text("✕") }
     }
 }

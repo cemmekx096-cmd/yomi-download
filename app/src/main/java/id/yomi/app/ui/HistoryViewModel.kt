@@ -25,6 +25,26 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     var error by mutableStateOf<String?>(null)
         private set
 
+    /** Menghapus satu anime dari Riwayat. */
+    fun remove(seriesId: String) = launchClean { getApplication<App>().historyCleaner.removeSeries(setOf(seriesId)) }
+
+    /** Mengosongkan seluruh Riwayat. */
+    fun clearAll() = launchClean { getApplication<App>().historyCleaner.clearAll() }
+
+    private fun launchClean(block: suspend () -> Int) {
+        viewModelScope.launch {
+            try {
+                val n = block()
+                android.util.Log.i("YomiLibrary", "Riwayat dibersihkan: $n episode")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("YomiLibrary", "Gagal menghapus riwayat: $e")
+                error = "Gagal menghapus: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+    }
+
     init {
         viewModelScope.launch {
             try {

@@ -62,6 +62,27 @@ interface LibraryDao {
     )
     fun observeHistoryRows(): Flow<List<HistoryRow>>
 
+    // ------------------------------------------------------------ hapus Riwayat
+
+    @Query("SELECT episodeId FROM library_episodes WHERE lastWatchedAtMillis > 0 AND seriesId IN (:seriesIds)")
+    suspend fun historyEpisodeIds(seriesIds: List<String>): List<String>
+
+    @Query("SELECT episodeId FROM library_episodes WHERE lastWatchedAtMillis > 0")
+    suspend fun allHistoryEpisodeIds(): List<String>
+
+    /** Menghapus jejak tonton (waktu dan posisi); tanda ditonton dibiarkan. */
+    @Query("UPDATE library_episodes SET lastWatchedAtMillis = 0, positionMs = 0 WHERE lastWatchedAtMillis > 0 AND seriesId IN (:seriesIds)")
+    suspend fun resetEpisodeHistory(seriesIds: List<String>): Int
+
+    @Query("UPDATE library_episodes SET lastWatchedAtMillis = 0, positionMs = 0 WHERE lastWatchedAtMillis > 0")
+    suspend fun resetAllEpisodeHistory(): Int
+
+    @Query("UPDATE library_series SET lastWatchedAtMillis = 0 WHERE seriesId IN (:seriesIds)")
+    suspend fun resetSeriesHistory(seriesIds: List<String>): Int
+
+    @Query("UPDATE library_series SET lastWatchedAtMillis = 0 WHERE lastWatchedAtMillis > 0")
+    suspend fun resetAllSeriesHistory(): Int
+
     /** Episode baru milik anime yang disukai, terbaru di atas (untuk tab Diperbarui). */
     @Query(
         "SELECT s.seriesId AS seriesId, s.title AS title, s.coverUrl AS coverUrl, e.episodeId AS episodeId, " +
