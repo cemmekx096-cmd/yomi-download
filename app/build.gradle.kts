@@ -57,6 +57,10 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    // Ikon tab dan komponen UI baru (Explore, NewReleases, Download, History, dll) ada di set extended.
+    implementation("androidx.compose.material:material-icons-extended")
+    // @Preview di komponen UI baru.
+    implementation("androidx.compose.ui:ui-tooling-preview")
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")

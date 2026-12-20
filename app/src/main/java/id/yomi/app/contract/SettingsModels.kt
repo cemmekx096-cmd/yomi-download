@@ -2,8 +2,31 @@ package id.yomi.app.contract
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Skema warna. DYNAMIC mengikuti wallpaper (Android 12 ke atas, cek ketersediaan). */
-enum class ColorSchemeId { DYNAMIC, YOMI, GREEN, ORANGE, PINK, TEAL, MONOCHROME }
+/**
+ * Skema warna. DYNAMIC mengikuti wallpaper (Android 12 ke atas, cek ketersediaan). YOMI adalah bawaan
+ * (biru ke ungu). Sisanya palet siap pakai bernama diri, jadi namanya tidak diterjemahkan.
+ * Perubahan kontrak (Batch 2): menggantikan GREEN, ORANGE, PINK, TEAL dengan palet-palet di bawah.
+ */
+enum class ColorSchemeId {
+    DYNAMIC,
+    YOMI,
+    COTTONCANDY,
+    CLOUDFLARE,
+    DOOM,
+    GREEN_APPLE,
+    LAVENDER,
+    MATRIX,
+    MIDNIGHT_DUSK,
+    MOCHA,
+    MONOCHROME,
+    NORD,
+    SAPPHIRE,
+    TAKO,
+    TEAL_TURQUOISE,
+    TIDAL_WAVE,
+    YIN_YANG,
+    YOTSUBA,
+}
 
 enum class StartTab { HOME, BROWSE, UPDATES, DOWNLOADS, HISTORY }
 

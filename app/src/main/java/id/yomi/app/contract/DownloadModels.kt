@@ -83,13 +83,24 @@ data class ConnectionInfo(
     val bytesTotal: Long,
 )
 
-/** Ringkasan segmen (khusus HLS). map berisi status tiap segmen untuk peta kotak-kotak kecil. */
+/** Progres satu segmen HLS yang sedang diunduh. [index] mulai dari 0, [percent] 0..100. */
+data class SegmentProgress(
+    val index: Int,
+    val percent: Int,
+)
+
+/**
+ * Ringkasan segmen (khusus HLS). map berisi status tiap segmen untuk peta kotak-kotak kecil.
+ * Perubahan kontrak (dari yomi-ui, Batch 5): [active] menambahkan persen tiap segmen yang sedang diunduh, untuk lembar Info.
+ */
 data class SegmentSummary(
     val total: Int,
     val done: Int,
     val running: Int,
     val failed: Int,
     val map: List<PartStateKind>,
+    /** Segmen yang sedang diunduh beserta persennya. Kosong bila engine tidak melaporkannya. */
+    val active: List<SegmentProgress> = emptyList(),
 )
 
 /** Isi lembar Info satu unduhan. */

@@ -23,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import id.yomi.app.ui.theme.YomiTheme
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
@@ -68,9 +70,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         askNotificationPermission()
         setContent {
-            MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
-            ) {
+            val settings = (application as App).settings.settings.collectAsState().value
+            YomiTheme(display = settings.display) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     AppNav()
                 }
