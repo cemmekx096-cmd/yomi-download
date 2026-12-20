@@ -9,6 +9,9 @@ import id.yomi.app.contract.SeriesSummary
 import id.yomi.app.library.db.dao.LibraryDao
 import id.yomi.app.library.db.entity.LibraryEpisodeEntity
 import id.yomi.app.library.db.entity.LibrarySeriesEntity
+import id.yomi.app.local.LocalSeriesData
+import id.yomi.app.local.LocalSync
+import id.yomi.app.local.LocalSyncResult
 import id.yomi.app.player.WatchProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -84,6 +87,26 @@ class LibraryStore(
         val merged = EpisodeSync.merge(seriesId.value, sourceKey, existing, fetched, now(), legacy)
         dao.upsertEpisodes(merged)
         return EpisodeSync.newCount(existing, merged)
+    }
+
+    /**
+     * Menyamakan pustaka dengan hasil pindai folder lokal: menambah/memperbarui anime dan episode
+     * (status tonton dan suka dipertahankan), menghapus yang filenya sudah tidak ada. Hasil pindai
+     * kosong tidak menghapus apa pun (lihat [LocalSync.staleSeriesIds]).
+     */
+    suspend fun syncLocal(scanned: List<LocalSeriesData>): LocalSyncResult {
+        val at = now()
+        val stale = LocalSync.staleSeriesIds(dao.localSeriesIds().toSet(), scanned)
+        var episodes = 0
+        for (s in scanned) {
+            dao.upsertSeries(LocalSync.seriesRow(dao.series(s.seriesId), s, at))
+            val existing = dao.episodes(s.seriesId)
+            dao.upsertEpisodes(LocalSync.episodeRows(s.seriesId, existing, s, at))
+            LocalSync.removedEpisodeIds(existing, s).chunked(500).forEach { dao.deleteEpisodes(it) }
+            episodes += s.episodes.size
+        }
+        stale.toList().chunked(500).forEach { dao.deleteSeries(it) }
+        return LocalSyncResult(series = scanned.size, episodes = episodes, removedSeries = stale.size)
     }
 
     /** Mencatat tontonan dari pemutar ke baris episode; diabaikan bila episode belum tersimpan. */

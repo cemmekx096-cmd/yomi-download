@@ -104,6 +104,17 @@ interface LibraryDao {
     fun observeStatsRows(): Flow<List<SeriesStatsRow>>
 
     /** Id semua anime yang disukai, untuk cek episode baru. */
+    // ------------------------------------------------------------ anime lokal
+
+    @Query("SELECT seriesId FROM library_series WHERE origin = 'LOCAL'")
+    suspend fun localSeriesIds(): List<String>
+
+    @Query("DELETE FROM library_series WHERE seriesId IN (:ids)")
+    suspend fun deleteSeries(ids: List<String>): Int
+
+    @Query("DELETE FROM library_episodes WHERE episodeId IN (:ids)")
+    suspend fun deleteEpisodes(ids: List<String>): Int
+
     @Query("SELECT seriesId FROM library_series WHERE isFavorite = 1 ORDER BY favoriteAtMillis DESC")
     suspend fun favoriteIds(): List<String>
 

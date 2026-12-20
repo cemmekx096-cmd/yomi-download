@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
-    enum class Tab { EXPLORE, FAVORITES, UPDATES, DOWNLOADS }
+    enum class Tab { EXPLORE, FAVORITES, UPDATES, DOWNLOADS, LOCAL }
 
     var tab by mutableStateOf(Tab.EXPLORE)
         private set

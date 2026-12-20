@@ -10,6 +10,9 @@ import id.yomi.app.library.LibraryHistoryPort
 import id.yomi.app.library.LibraryRefresher
 import id.yomi.app.player.PrefsWatchStore
 import id.yomi.app.library.LibraryStore
+import id.yomi.app.local.LocalFolderPrefs
+import id.yomi.app.local.LocalLibrary
+import id.yomi.app.local.LocalTreeScanner
 import id.yomi.app.contract.StatsRepository
 import id.yomi.app.settings.EngineSettingsMapper
 import id.yomi.app.stats.StatsStore
@@ -46,6 +49,11 @@ class App : Application(), ImageLoaderFactory {
     /** Statistik pustaka dan unduhan, dihitung langsung dari database. */
     val stats: StatsRepository by lazy {
         StatsStore(LibraryDatabase.get(this).libraryDao(), engine.database.downloadTaskDao())
+    }
+
+    /** Anime lokal dari folder di perangkat (pilih folder, pindai, simpan ke pustaka). */
+    val localLibrary: LocalLibrary by lazy {
+        LocalLibrary(this, library, LocalFolderPrefs(this), LocalTreeScanner(this))
     }
 
     /** Pengaturan pengguna (tersimpan). */

@@ -91,12 +91,22 @@ fun HomeScreen(
                     onClick = { vm.selectTab(HomeViewModel.Tab.DOWNLOADS) },
                     text = { Text("Unduhan") },
                 )
+                Tab(
+                    selected = vm.tab == HomeViewModel.Tab.LOCAL,
+                    onClick = { vm.selectTab(HomeViewModel.Tab.LOCAL) },
+                    text = { Text("Dari perangkat") },
+                )
             }
             when (vm.tab) {
                 HomeViewModel.Tab.EXPLORE -> ExploreGrid(vm, gridState) { ref -> onOpen(vm.selectedKey, ref) }
-                HomeViewModel.Tab.FAVORITES -> FavoritesGrid(vm.favorites, onOpen)
+                HomeViewModel.Tab.FAVORITES -> SeriesGrid(
+                    series = vm.favorites,
+                    emptyText = "Belum ada anime yang disukai. Buka sebuah anime lalu ketuk \"Suka\".",
+                    onClick = { series -> SeriesIds.parse(series.id.value)?.let { onOpen(it.first, it.second) } },
+                )
                 HomeViewModel.Tab.UPDATES -> UpdatesTab(onOpen)
                 HomeViewModel.Tab.DOWNLOADS -> DownloadsTab(onOpen)
+                HomeViewModel.Tab.LOCAL -> LocalTab()
             }
         }
     }
@@ -138,10 +148,10 @@ private fun ExploreGrid(vm: HomeViewModel, gridState: androidx.compose.foundatio
 }
 
 @Composable
-private fun FavoritesGrid(favorites: List<SeriesSummary>, onOpen: (sourceKey: String, ref: String) -> Unit) {
-    if (favorites.isEmpty()) {
+internal fun SeriesGrid(series: List<SeriesSummary>, emptyText: String, onClick: ((SeriesSummary) -> Unit)?) {
+    if (series.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text("Belum ada anime yang disukai. Buka sebuah anime lalu ketuk \"Suka\".", style = MaterialTheme.typography.bodyMedium)
+            Text(emptyText, style = MaterialTheme.typography.bodyMedium)
         }
         return
     }
@@ -151,13 +161,12 @@ private fun FavoritesGrid(favorites: List<SeriesSummary>, onOpen: (sourceKey: St
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        items(favorites, key = { it.id.value }) { series ->
-            val parsed = SeriesIds.parse(series.id.value)
+        items(series, key = { it.id.value }) { series ->
             val badges = listOfNotNull(
                 series.badges.newEpisodeCount.takeIf { it > 0 }?.let { "$it baru" },
                 series.badges.watchedPercent.takeIf { it > 0 }?.let { if (series.badges.isCompleted) "Selesai" else "$it%" },
             ).joinToString(" · ")
-            Column(Modifier.clickable(enabled = parsed != null) { parsed?.let { onOpen(it.first, it.second) } }) {
+            Column(Modifier.clickable(enabled = onClick != null) { onClick?.invoke(series) }) {
                 AsyncImage(
                     model = series.coverUrl,
                     contentDescription = series.title,
