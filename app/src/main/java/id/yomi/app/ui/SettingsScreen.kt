@@ -37,6 +37,10 @@ fun SettingsScreen(onBack: () -> Unit, onOpenStats: () -> Unit, vm: SettingsView
             TextButton(onClick = onOpenStats, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Lihat Statistik ›") }
             HorizontalDivider()
 
+            SettingsHeader("Anime lokal")
+            LocalFolderControls()
+            HorizontalDivider()
+
             SettingsHeader("Umum")
             SwitchRow(
                 title = "Mode penyamaran",

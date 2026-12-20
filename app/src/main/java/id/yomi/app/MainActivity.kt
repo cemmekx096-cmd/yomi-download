@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import id.yomi.app.ui.theme.YomiTheme
@@ -35,7 +36,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import id.yomi.app.ui.AppShell
 import id.yomi.app.ui.DetailScreen
+import id.yomi.app.ui.LocalYomiServices
 import id.yomi.app.ui.DownloadTestScreen
 import id.yomi.app.local.LocalIds
 import id.yomi.app.ui.HomeScreen
@@ -70,10 +73,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         askNotificationPermission()
         setContent {
-            val settings = (application as App).settings.settings.collectAsState().value
+            val app = application as App
+            val settings = app.settings.settings.collectAsState().value
             YomiTheme(display = settings.display) {
-                Surface(color = MaterialTheme.colorScheme.background) {
-                    AppNav()
+                CompositionLocalProvider(LocalYomiServices provides app.services) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        AppNav()
+                    }
                 }
             }
         }
@@ -81,129 +87,72 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val ROUTE_HOME = "home"
-private const val ROUTE_DOWNLOADS = "downloads"
 private const val ROUTE_PLAYER = "player"
-private const val ROUTE_SOURCES = "sources"
-private const val ROUTE_HISTORY = "history"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_STATS = "stats"
 
 @Composable
 private fun AppNav() {
     val nav = rememberNavController()
-    val backStackEntry by nav.currentBackStackEntryAsState()
-    val route = backStackEntry?.destination?.route
-    // Bar bawah hanya di tab utama; halaman detail memakai layar penuh seperti sebelumnya.
-    val showBar = route == ROUTE_HOME || route == ROUTE_HISTORY || route == ROUTE_DOWNLOADS || route == ROUTE_PLAYER || route == ROUTE_SOURCES
-
-    Scaffold(
-        bottomBar = {
-            if (showBar) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = route == ROUTE_HOME,
-                        onClick = { nav.goToTab(ROUTE_HOME) },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text("Beranda") },
-                    )
-                    NavigationBarItem(
-                        selected = route == ROUTE_HISTORY,
-                        onClick = { nav.goToTab(ROUTE_HISTORY) },
-                        icon = { Text("↺") },
-                        label = { Text("Riwayat") },
-                    )
-                    NavigationBarItem(
-                        selected = route == ROUTE_DOWNLOADS,
-                        onClick = { nav.goToTab(ROUTE_DOWNLOADS) },
-                        icon = { Text("↓") },
-                        label = { Text("Unduh") },
-                    )
-                    NavigationBarItem(
-                        selected = route == ROUTE_PLAYER,
-                        onClick = { nav.goToTab(ROUTE_PLAYER) },
-                        icon = { Text("▶") },
-                        label = { Text("Putar") },
-                    )
-                    NavigationBarItem(
-                        selected = route == ROUTE_SOURCES,
-                        onClick = { nav.goToTab(ROUTE_SOURCES) },
-                        icon = { Text("⚙") },
-                        label = { Text("Sumber") },
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(
-            navController = nav,
-            startDestination = ROUTE_HOME,
-            modifier = Modifier.padding(padding),
+    NavHost(
+        navController = nav,
+        startDestination = ROUTE_HOME,
+    ) {
+        composable(ROUTE_HOME) {
+            AppShell(
+                onOpenSeries = { source, id -> nav.openSeries(source, id) },
+                onOpenSource = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") },
+                onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
+                onPlayFile = { path ->
+                    PendingPlay.request.value = PlayRequest.File(path)
+                    nav.openPlayer()
+                },
+            )
+        }
+        composable(ROUTE_PLAYER) {
+            PlayerTestScreen()
+        }
+        composable(ROUTE_SETTINGS) {
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenStats = { nav.navigate(ROUTE_STATS) },
+            )
+        }
+        composable(ROUTE_STATS) {
+            StatsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(
+            route = "sourcedetail/{key}",
+            arguments = listOf(navArgument("key") { type = NavType.StringType }),
         ) {
-            composable(ROUTE_HOME) {
-                HomeScreen(onOpen = { source, id -> nav.openSeries(source, id) })
-            }
-            composable(ROUTE_HISTORY) {
-                HistoryScreen(onOpen = { source, id -> nav.openSeries(source, id) })
-            }
-            composable(ROUTE_DOWNLOADS) {
-                DownloadTestScreen(
-                    onPlay = { path ->
-                        PendingPlay.request.value = PlayRequest.File(path)
-                        nav.goToTab(ROUTE_PLAYER)
-                    },
-                )
-            }
-            composable(ROUTE_PLAYER) {
-                PlayerTestScreen()
-            }
-            composable(ROUTE_SOURCES) {
-                SourceListScreen(
-                    onOpen = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") },
-                    onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
-                )
-            }
-            composable(ROUTE_SETTINGS) {
-                SettingsScreen(
-                    onBack = { nav.popBackStack() },
-                    onOpenStats = { nav.navigate(ROUTE_STATS) },
-                )
-            }
-            composable(ROUTE_STATS) {
-                StatsScreen(onBack = { nav.popBackStack() })
-            }
-            composable(
-                route = "sourcedetail/{key}",
-                arguments = listOf(navArgument("key") { type = NavType.StringType }),
-            ) {
-                SourceSettingsScreen(onBack = { nav.popBackStack() })
-            }
-            composable(
-                route = "localdetail?id={id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType }),
-            ) {
-                LocalDetailScreen(
-                    onBack = { nav.popBackStack() },
-                    onPlay = { stream ->
-                        PendingPlay.request.value = stream
-                        nav.goToTab(ROUTE_PLAYER)
-                    },
-                )
-            }
-            composable(
-                route = "detail?source={source}&id={id}",
-                arguments = listOf(
-                    navArgument("source") { type = NavType.StringType; defaultValue = "" },
-                    navArgument("id") { type = NavType.StringType },
-                ),
-            ) {
-                DetailScreen(
-                    onBack = { nav.popBackStack() },
-                    onPlay = { stream ->
-                        PendingPlay.request.value = stream
-                        nav.goToTab(ROUTE_PLAYER)
-                    },
-                )
-            }
+            SourceSettingsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(
+            route = "localdetail?id={id}",
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) {
+            LocalDetailScreen(
+                onBack = { nav.popBackStack() },
+                onPlay = { stream ->
+                    PendingPlay.request.value = stream
+                    nav.openPlayer()
+                },
+            )
+        }
+        composable(
+            route = "detail?source={source}&id={id}",
+            arguments = listOf(
+                navArgument("source") { type = NavType.StringType; defaultValue = "" },
+                navArgument("id") { type = NavType.StringType },
+            ),
+        ) {
+            DetailScreen(
+                onBack = { nav.popBackStack() },
+                onPlay = { stream ->
+                    PendingPlay.request.value = stream
+                    nav.openPlayer()
+                },
+            )
         }
     }
 }
@@ -217,10 +166,7 @@ private fun NavController.openSeries(source: String, id: String) {
     }
 }
 
-private fun NavController.goToTab(route: String) {
-    navigate(route) {
-        popUpTo(ROUTE_HOME) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
+/** Pemutar dibuka sebagai layar penuh di atas tab; tombol kembali menutupnya. */
+private fun NavController.openPlayer() {
+    navigate(ROUTE_PLAYER) { launchSingleTop = true }
 }

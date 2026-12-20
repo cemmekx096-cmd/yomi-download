@@ -19,6 +19,39 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.yomi.app.library.SeriesIds
 
+/** Pilih folder anime lokal dan pindai ulang. Dipakai di Pengaturan (daftar anime ada di Home > Dari perangkat). */
+@Composable
+fun LocalFolderControls(vm: LocalTabViewModel = viewModel()) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.pick(uri)
+    }
+    // Pemilih folder dibuka di Yomi/ (penyimpanan utama) bila ada; selain itu di tempat bawaan.
+    val startAt = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Yomi")
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            text = vm.folderLabel?.let { "Folder: $it" } ?: "Belum ada folder dipilih",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = "Pilih folder Yomi (yang punya subfolder localanime) atau folder yang berisi subfolder per anime.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { picker.launch(startAt) }) {
+                Text(if (vm.folderLabel == null) "Pilih folder" else "Ganti folder")
+            }
+            if (vm.folderLabel != null) {
+                OutlinedButton(onClick = vm::rescan, enabled = !vm.scanning) {
+                    Text(if (vm.scanning) "Memindai…" else "Pindai ulang")
+                }
+            }
+        }
+        vm.message?.let {
+            Text(it, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
 /** Tab "Dari perangkat": pilih folder anime, pindai ulang, dan lihat daftar anime lokal. */
 @Composable
 fun LocalTab(onOpen: (sourceKey: String, ref: String) -> Unit, vm: LocalTabViewModel = viewModel()) {
