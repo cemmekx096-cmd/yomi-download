@@ -58,7 +58,14 @@ class App : Application(), ImageLoaderFactory {
     /** Layanan untuk UI baru (kontrak YomiServices) di atas mesin yang ada. */
     val services: YomiServices by lazy {
         AppServices(
-            library = LibraryAdapter(library, { engine.repository.observeDownloadedSeries() }, refresher, historyCleaner),
+            library = LibraryAdapter(
+                library,
+                { engine.repository.observeDownloadedSeries() },
+                refresher,
+                historyCleaner,
+                { downloadSeriesId -> engine.repository.observeBySeries(downloadSeriesId) },
+                { settings.settings.value.incognito },
+            ),
             settings = settings,
             stats = stats,
             downloads = downloadAdapter,

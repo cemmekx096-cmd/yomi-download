@@ -5,7 +5,11 @@ import android.util.Log
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import id.yomi.app.Sources
 import id.yomi.app.contract.SeriesId
+import id.yomi.app.local.LocalIds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
@@ -37,6 +41,48 @@ class LibraryRefresher(private val library: LibraryStore) {
     }
 
     private val checker = UpdateChecker(gateway, Sources.health)
+
+    /**
+     * Mengambil ulang detail dan daftar episode SATU anime dari sumbernya lalu menyimpannya ke pustaka
+     * (status milik pengguna tetap). Anime lokal tidak punya sumber: tidak melakukan apa-apa.
+     * Melempar galat bila sumber tidak dikenal atau jaringan gagal; kegagalan tercatat di kesehatan sumber.
+     */
+    suspend fun refreshSeries(seriesId: String) {
+        val (sourceKey, ref) = SeriesIds.parse(seriesId) ?: return
+        if (sourceKey == LocalIds.SOURCE_KEY) return
+        val source = Sources.byKey(sourceKey) ?: error("Sumber $sourceKey tidak dikenal")
+        val seed = SAnime.create().apply {
+            url = ref
+            title = ""
+        }
+        try {
+            val (detail, episodes) = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val d = async { source.getAnimeDetails(seed) }
+                    val e = async { source.getEpisodeList(seed) }
+                    d.await() to e.await()
+                }
+            }
+            val data = SourceAnimeData(
+                url = ref,
+                title = detail.title,
+                thumbnailUrl = detail.thumbnail_url,
+                description = detail.description,
+                genre = detail.genre,
+                status = detail.status,
+            )
+            library.saveFromSource(SourceSeriesMapper.toInfo(sourceKey, data, episodes.size), source.name)
+            val rows = episodes.map { SourceEpisodeData(it.url, it.name, it.episode_number, it.date_upload) }
+            val added = library.syncEpisodes(SeriesId(seriesId), sourceKey, rows) { null }
+            Sources.health.recordSuccess(sourceKey)
+            Log.i(TAG, "$seriesId: disegarkan, $added episode baru")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Sources.health.recordFailure(sourceKey, e.message ?: e.javaClass.simpleName)
+            throw e
+        }
+    }
 
     /** Memeriksa semua anime disukai. Null bila pemeriksaan lain sedang berjalan. */
     suspend fun checkAll(): UpdateReport? {
