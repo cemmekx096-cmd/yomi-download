@@ -1,12 +1,14 @@
 // app/src/main/java/id/yomi/app/ui/AppShell.kt
 package id.yomi.app.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,11 +22,13 @@ import id.yomi.app.ui.shell.MainTab
 import id.yomi.app.ui.shell.ShellActions
 import id.yomi.app.ui.shell.ShellUiState
 import id.yomi.app.ui.shell.rememberShellBadgeCounts
+import id.yomi.app.ui.downloads.DownloadsHost
 import id.yomi.app.ui.updates.UpdatesHost
+import kotlinx.coroutines.launch
 
 /**
  * Cangkang UI baru: bar bawah lima tab. Home dan Diperbarui memakai layar baru (data nyata dari
- * pustaka); Jelajahi, Unduhan, dan Riwayat sementara memakai layar lama di dalam cangkang yang sama.
+ * pustaka); Unduhan memakai layar baru (data nyata dari mesin unduhan); Jelajahi dan Riwayat sementara memakai layar lama di dalam cangkang yang sama.
  */
 @Composable
 fun AppShell(
@@ -44,6 +48,19 @@ fun AppShell(
     // Id anime kontrak = id pustaka "<kunci sumber>:<alamat>".
     val openSeries: (id.yomi.app.contract.SeriesId) -> Unit = { id ->
         SeriesIds.parse(id.value)?.let { (source, ref) -> onOpenSeries(source, ref) }
+    }
+
+    // Putar file hasil unduhan: cari path file episode itu; bila file sudah hilang, beri tahu.
+    val scope = rememberCoroutineScope()
+    val playEpisode: (id.yomi.app.contract.EpisodeId) -> Unit = { id ->
+        scope.launch {
+            val path = app.downloadAdapter.playableFile(id.value)
+            if (path != null) {
+                onPlayFile(path)
+            } else {
+                Toast.makeText(app, "File episode ini tidak ditemukan di penyimpanan.", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     MainShell(
@@ -66,9 +83,11 @@ fun AppShell(
                 SourceListScreen(onOpen = onOpenSource, onOpenSettings = onOpenSettings)
             }
             MainTab.UPDATES -> UpdatesHost(onOpenSeries = openSeries, modifier = body)
-            MainTab.DOWNLOADS -> Box(body) {
-                DownloadTestScreen(onPlay = onPlayFile)
-            }
+            MainTab.DOWNLOADS -> DownloadsHost(
+                openSeries = openSeries,
+                playEpisode = playEpisode,
+                modifier = body,
+            )
             MainTab.HISTORY -> Box(body) {
                 HistoryScreen(onOpen = onOpenSeries)
             }

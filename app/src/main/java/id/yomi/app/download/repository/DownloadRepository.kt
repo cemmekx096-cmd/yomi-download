@@ -175,6 +175,9 @@ class DownloadRepository(
 
     suspend fun getOrderRows(): List<TaskOrderRow> = tasks.getOrderRows()
 
+    /** Task selesai terbaru untuk satu episode, atau null. */
+    suspend fun completedForEpisode(episodeId: String): DownloadTaskEntity? = tasks.findCompletedByEpisode(episodeId)
+
     fun observeTask(id: Long): Flow<DownloadTaskEntity?> = tasks.observe(id)
 
     fun observeQueue(): Flow<List<DownloadTaskEntity>> = tasks.observeQueue()

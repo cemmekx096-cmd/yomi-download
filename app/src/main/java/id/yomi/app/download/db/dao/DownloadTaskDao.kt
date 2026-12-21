@@ -103,6 +103,13 @@ interface DownloadTaskDao {
     )
     suspend fun findInProgressByEpisode(episodeId: String): DownloadTaskEntity?
 
+    /** Unduhan selesai terbaru untuk satu episode (untuk memutar file hasil dari tab Selesai). */
+    @Query(
+        "SELECT * FROM download_tasks WHERE episodeId = :episodeId AND status = 'COMPLETED' " +
+            "ORDER BY completedAtMillis DESC, id DESC LIMIT 1",
+    )
+    suspend fun findCompletedByEpisode(episodeId: String): DownloadTaskEntity?
+
     // ------------------------------------------------------------ daftar untuk UI
 
     /** Tab Antrean: semua yang belum selesai, berurutan menurut nomor antrean. */

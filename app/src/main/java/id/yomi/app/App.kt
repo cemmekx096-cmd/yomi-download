@@ -10,6 +10,7 @@ import id.yomi.app.library.LibraryHistoryPort
 import id.yomi.app.library.LibraryRefresher
 import id.yomi.app.player.PrefsWatchStore
 import id.yomi.app.adapter.AppServices
+import id.yomi.app.adapter.DownloadAdapter
 import id.yomi.app.adapter.LibraryAdapter
 import id.yomi.app.contract.YomiServices
 import id.yomi.app.library.LibraryStore
@@ -60,8 +61,12 @@ class App : Application(), ImageLoaderFactory {
             library = LibraryAdapter(library, { engine.repository.observeDownloadedSeries() }, refresher, historyCleaner),
             settings = settings,
             stats = stats,
+            downloads = downloadAdapter,
         )
     }
+
+    /** Penyambung Unduhan kontrak; juga dipakai AppShell untuk memutar file hasil unduhan. */
+    val downloadAdapter: DownloadAdapter by lazy { DownloadAdapter(engine) }
 
     /** Anime lokal dari folder di perangkat (pilih folder, pindai, simpan ke pustaka). */
     val localLibrary: LocalLibrary by lazy {

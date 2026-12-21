@@ -90,6 +90,7 @@ private const val ROUTE_HOME = "home"
 private const val ROUTE_PLAYER = "player"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_STATS = "stats"
+private const val ROUTE_DOWNLOAD_TEST = "downloadtest"
 
 @Composable
 private fun AppNav() {
@@ -116,6 +117,16 @@ private fun AppNav() {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
                 onOpenStats = { nav.navigate(ROUTE_STATS) },
+                onOpenDownloadTest = { nav.navigate(ROUTE_DOWNLOAD_TEST) },
+                onOpenPlayerTest = { nav.openPlayer() },
+            )
+        }
+        composable(ROUTE_DOWNLOAD_TEST) {
+            DownloadTestScreen(
+                onPlay = { path ->
+                    PendingPlay.request.value = PlayRequest.File(path)
+                    nav.openPlayer()
+                },
             )
         }
         composable(ROUTE_STATS) {

@@ -22,7 +22,13 @@ import id.yomi.app.settings.SettingsChoices
 /** Pengaturan app. Hanya berisi pengaturan yang sudah benar-benar berlaku. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenStats: () -> Unit, vm: SettingsViewModel = viewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenDownloadTest: () -> Unit,
+    onOpenPlayerTest: () -> Unit,
+    vm: SettingsViewModel = viewModel(),
+) {
     val s by vm.settings.collectAsState()
 
     Scaffold(
@@ -81,6 +87,14 @@ fun SettingsScreen(onBack: () -> Unit, onOpenStats: () -> Unit, vm: SettingsView
                 label = SettingsChoices::speedLabel,
                 onSelect = { k -> vm.update { it.copy(downloads = it.downloads.copy(speedLimitKbps = k)) } },
             )
+
+            SettingsHeader("Alat uji")
+            TextButton(onClick = onOpenDownloadTest, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Layar uji unduhan (tambah unduhan lewat link) ›")
+            }
+            TextButton(onClick = onOpenPlayerTest, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Layar uji pemutar ›")
+            }
         }
     }
 }
