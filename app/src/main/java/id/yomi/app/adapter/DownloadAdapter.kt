@@ -5,6 +5,7 @@ import android.util.Log
 import id.yomi.app.contract.CompletedDownload
 import id.yomi.app.contract.DatedGroup
 import id.yomi.app.contract.DownloadManager
+import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.TaskDetail
 import id.yomi.app.contract.TaskId
@@ -119,6 +120,20 @@ class DownloadAdapter(
     override suspend fun clearCompleted() {
         val all = engine.repository.observeCompleted().first().map { it.id }
         engine.repository.removeCompleted(all)
+    }
+
+    /**
+     * Dari halaman anime: hapus unduhan satu episode. Yang selesai: file dihapus lalu barisnya dikeluarkan
+     * dari daftar; yang masih antre, berjalan, dijeda, atau gagal: dibatalkan (file sementara ikut hilang).
+     */
+    override suspend fun deleteEpisodeDownload(episodeId: EpisodeId) {
+        val tasks = engine.repository.tasksForEpisode(episodeId.value)
+        val finished = tasks.filter { it.status == EngineStatus.COMPLETED }
+        for (task in finished) engine.storage.deleteFinalFile(task)
+        engine.repository.removeCompleted(finished.map { it.id })
+        tasks.filter { it.status != EngineStatus.COMPLETED && it.status != EngineStatus.CANCELED }
+            .forEach { engine.manager.cancel(it.id) }
+        Log.i(TAG, "hapus unduhan episode ${episodeId.value}: ${tasks.size} task")
     }
 
     /** Hanya id angka; id yang bukan angka dilewati. */

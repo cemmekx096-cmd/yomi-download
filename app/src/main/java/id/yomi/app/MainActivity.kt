@@ -36,6 +36,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import id.yomi.app.library.SeriesIds
+import id.yomi.app.ui.AnimeRoute
 import id.yomi.app.ui.AppShell
 import id.yomi.app.ui.DetailScreen
 import id.yomi.app.ui.LocalYomiServices
@@ -91,6 +93,7 @@ private const val ROUTE_PLAYER = "player"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_STATS = "stats"
 private const val ROUTE_DOWNLOAD_TEST = "downloadtest"
+private const val ROUTE_SOURCES = "sources"
 
 @Composable
 private fun AppNav() {
@@ -102,7 +105,7 @@ private fun AppNav() {
         composable(ROUTE_HOME) {
             AppShell(
                 onOpenSeries = { source, id -> nav.openSeries(source, id) },
-                onOpenSource = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") },
+                onOpenLegacy = { source, id -> nav.openLegacyDetail(source, id) },
                 onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
                 onPlayFile = { path ->
                     PendingPlay.request.value = PlayRequest.File(path)
@@ -117,8 +120,31 @@ private fun AppNav() {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
                 onOpenStats = { nav.navigate(ROUTE_STATS) },
+                onOpenSources = { nav.navigate(ROUTE_SOURCES) },
                 onOpenDownloadTest = { nav.navigate(ROUTE_DOWNLOAD_TEST) },
                 onOpenPlayerTest = { nav.openPlayer() },
+            )
+        }
+        composable(ROUTE_SOURCES) {
+            SourceListScreen(
+                onOpen = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") },
+                onOpenSettings = { nav.popBackStack() },
+            )
+        }
+        composable(
+            route = "anime?id={id}",
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            AnimeRoute(
+                seriesId = entry.arguments?.getString("id").orEmpty(),
+                onBack = { nav.popBackStack() },
+                onPlay = { request ->
+                    PendingPlay.request.value = request
+                    nav.openPlayer()
+                },
+                onOpenLegacy = { source, id -> nav.openLegacyDetail(source, id) },
+                onOpenSource = { key -> nav.navigate("sourcedetail/${Uri.encode(key)}") },
+                onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
             )
         }
         composable(ROUTE_DOWNLOAD_TEST) {
@@ -168,8 +194,13 @@ private fun AppNav() {
     }
 }
 
-/** Membuka halaman anime: anime lokal ke halamannya sendiri, sisanya ke halaman sumber. */
-private fun NavController.openSeries(source: String, id: String) {
+/** Membuka halaman anime versi UI baru (anime yang sudah ada di pustaka, termasuk anime lokal). */
+private fun NavController.openSeries(source: String, ref: String) {
+    navigate("anime?id=${Uri.encode(SeriesIds.of(source, ref))}")
+}
+
+/** Halaman anime lama (punya dialog unduh lengkap); dipakai dari Jelajahi dan tombol Unduh. Anime lokal ke halamannya sendiri. */
+private fun NavController.openLegacyDetail(source: String, id: String) {
     if (source == LocalIds.SOURCE_KEY) {
         navigate("localdetail?id=${Uri.encode(id)}")
     } else {

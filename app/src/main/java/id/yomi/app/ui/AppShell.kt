@@ -28,12 +28,12 @@ import kotlinx.coroutines.launch
 
 /**
  * Cangkang UI baru: bar bawah lima tab. Home dan Diperbarui memakai layar baru (data nyata dari
- * pustaka); Unduhan memakai layar baru (data nyata dari mesin unduhan); Jelajahi dan Riwayat sementara memakai layar lama di dalam cangkang yang sama.
+ * pustaka); Unduhan memakai layar baru (data nyata dari mesin unduhan); Jelajahi (katalog sumber) dan Riwayat sementara memakai layar lama di dalam cangkang yang sama.
  */
 @Composable
 fun AppShell(
     onOpenSeries: (sourceKey: String, ref: String) -> Unit,
-    onOpenSource: (sourceKey: String) -> Unit,
+    onOpenLegacy: (sourceKey: String, ref: String) -> Unit,
     onOpenSettings: () -> Unit,
     onPlayFile: (path: String) -> Unit,
 ) {
@@ -79,8 +79,9 @@ fun AppShell(
                 onOpenSettings = onOpenSettings,
                 modifier = body,
             )
+            // Jelajahi sementara memakai layar lama (katalog sumber, buka anime di halaman lama yang punya dialog unduh).
             MainTab.BROWSE -> Box(body) {
-                SourceListScreen(onOpen = onOpenSource, onOpenSettings = onOpenSettings)
+                HomeScreen(onOpen = onOpenLegacy)
             }
             MainTab.UPDATES -> UpdatesHost(onOpenSeries = openSeries, modifier = body)
             MainTab.DOWNLOADS -> DownloadsHost(

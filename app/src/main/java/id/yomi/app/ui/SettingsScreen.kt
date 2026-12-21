@@ -25,6 +25,7 @@ import id.yomi.app.settings.SettingsChoices
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenSources: () -> Unit,
     onOpenDownloadTest: () -> Unit,
     onOpenPlayerTest: () -> Unit,
     vm: SettingsViewModel = viewModel(),
@@ -41,6 +42,7 @@ fun SettingsScreen(
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             TextButton(onClick = onOpenStats, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Lihat Statistik ›") }
+            TextButton(onClick = onOpenSources, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Sumber (aktifkan, domain, cookie) ›") }
             HorizontalDivider()
 
             SettingsHeader("Anime lokal")

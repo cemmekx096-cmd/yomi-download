@@ -59,6 +59,12 @@ class LibraryStore(
     /** Semua episode satu anime (urutan sumber); berubah langsung saat tontonan dicatat. */
     fun observeEpisodes(id: SeriesId): Flow<List<LibraryEpisodeEntity>> = dao.observeEpisodes(id.value)
 
+    /** Baris satu episode (null bila belum tersimpan). */
+    suspend fun episodeRow(episodeId: String): LibraryEpisodeEntity? = dao.episode(episodeId)
+
+    /** Baris satu anime (sekali baca; null bila belum tersimpan). */
+    suspend fun seriesRow(id: SeriesId): LibrarySeriesEntity? = dao.series(id.value)
+
     /** Id anime pemilik sebuah episode, atau null bila episode belum tersimpan. */
     suspend fun seriesIdOfEpisode(episodeId: String): String? = dao.episode(episodeId)?.seriesId
 

@@ -110,6 +110,10 @@ interface DownloadTaskDao {
     )
     suspend fun findCompletedByEpisode(episodeId: String): DownloadTaskEntity?
 
+    /** Semua task satu episode (semua status), untuk menghapus unduhan episode dari halaman anime. */
+    @Query("SELECT * FROM download_tasks WHERE episodeId = :episodeId")
+    suspend fun tasksForEpisode(episodeId: String): List<DownloadTaskEntity>
+
     // ------------------------------------------------------------ daftar untuk UI
 
     /** Tab Antrean: semua yang belum selesai, berurutan menurut nomor antrean. */
