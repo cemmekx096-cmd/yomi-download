@@ -5,6 +5,8 @@ import android.util.Log
 import id.yomi.app.contract.CompletedDownload
 import id.yomi.app.contract.DatedGroup
 import id.yomi.app.contract.DownloadManager
+import id.yomi.app.contract.DownloadOptions
+import id.yomi.app.contract.DownloadRequest
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.TaskDetail
@@ -34,9 +36,18 @@ import kotlinx.coroutines.flow.map
  */
 class DownloadAdapter(
     private val engine: DownloadEngine,
-    fallback: DownloadManager = NotWiredDownloads(),
+    private val fallback: DownloadManager = NotWiredDownloads(),
     private val tickMillis: Long = 500L,
+    /** Meminta link ke sumber untuk dialog Unduh; null = belum tersambung. */
+    private val setup: DownloadSetup? = null,
 ) : DownloadManager by fallback {
+
+    override suspend fun options(episodeId: EpisodeId): DownloadOptions =
+        setup?.options(episodeId) ?: fallback.options(episodeId)
+
+    override suspend fun enqueue(requests: List<DownloadRequest>): List<TaskId> =
+        setup?.enqueue(requests) ?: fallback.enqueue(requests)
+
 
     /** Angka byte dan kecepatan hidup tidak ada di database, jadi daftar disegarkan berkala selama ada yang berjalan. */
     private fun ticker(): Flow<Unit> = flow {

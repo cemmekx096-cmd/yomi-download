@@ -11,6 +11,8 @@ import id.yomi.app.library.LibraryRefresher
 import id.yomi.app.player.PrefsWatchStore
 import id.yomi.app.adapter.AppServices
 import id.yomi.app.adapter.DownloadAdapter
+import id.yomi.app.adapter.EpisodeEnqueuer
+import java.io.File
 import id.yomi.app.adapter.LibraryAdapter
 import id.yomi.app.contract.YomiServices
 import id.yomi.app.library.LibraryStore
@@ -73,7 +75,12 @@ class App : Application(), ImageLoaderFactory {
     }
 
     /** Penyambung Unduhan kontrak; juga dipakai AppShell untuk memutar file hasil unduhan. */
-    val downloadAdapter: DownloadAdapter by lazy { DownloadAdapter(engine) }
+    val downloadAdapter: DownloadAdapter by lazy {
+        DownloadAdapter(
+            engine,
+            setup = EpisodeEnqueuer(engine, library, File(filesDir, "sub_staging")) { settings.settings.value.incognito },
+        )
+    }
 
     /** Anime lokal dari folder di perangkat (pilih folder, pindai, simpan ke pustaka). */
     val localLibrary: LocalLibrary by lazy {

@@ -10,7 +10,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,8 +26,7 @@ import id.yomi.app.ui.anime.AnimeNavigation
 
 /**
  * Halaman anime versi UI baru untuk anime yang sudah ada di pustaka (disukai, diperbarui, riwayat,
- * unduhan, lokal). Memutar episode lewat [AnimePlayViewModel]. Tombol Unduh sementara membuka halaman
- * anime lama (yang punya dialog unduh lengkap) sampai dialog Unduh baru selesai.
+ * unduhan, lokal). Memutar episode lewat [AnimePlayViewModel]; tombol Unduh membuka [DownloadDialog].
  */
 @Composable
 fun AnimeRoute(
@@ -37,6 +39,7 @@ fun AnimeRoute(
 ) {
     val context = LocalContext.current
     val player: AnimePlayViewModel = viewModel()
+    var showDownload by remember { mutableStateOf(false) }
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
@@ -59,8 +62,7 @@ fun AnimeRoute(
                 if (parsed == null || parsed.first == "local") {
                     toast("Anime dari perangkat tidak bisa diunduh.")
                 } else {
-                    toast("Unduh dari halaman anime lama (dialog baru menyusul).")
-                    onOpenLegacy(parsed.first, parsed.second)
+                    showDownload = true
                 }
             }
             override fun filter() = Unit
@@ -72,6 +74,10 @@ fun AnimeRoute(
     }
 
     AnimeHost(seriesId = SeriesId(seriesId), navigation = navigation)
+
+    if (showDownload) {
+        DownloadDialog(seriesId = SeriesId(seriesId), onDismiss = { showDownload = false })
+    }
 
     player.pending?.let { choice ->
         AlertDialog(
