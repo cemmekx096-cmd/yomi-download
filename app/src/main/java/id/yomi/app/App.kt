@@ -5,6 +5,8 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import eu.kanade.tachiyomi.compat.AppContext
 import id.yomi.app.download.DownloadEngine
+import id.yomi.app.download.NetworkMonitor
+import id.yomi.app.download.manager.NetworkPolicy
 import id.yomi.app.library.HistoryCleaner
 import id.yomi.app.library.LibraryHistoryPort
 import id.yomi.app.library.LibraryRefresher
@@ -29,6 +31,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -95,7 +98,28 @@ class App : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AppContext.app = this
+        // "Hanya Wi-Fi": izin jaringan ditetapkan sebelum mesin mulai agar tak ada unduhan lolos di data seluler.
+        val network = NetworkMonitor(this)
+        engine.manager.presetNetworkAllowed(
+            NetworkPolicy.allowed(settings.settings.value.downloads.wifiOnly, network.current()),
+        )
         engine.start()
+        appScope.launch {
+            combine(
+                settings.settings.map { it.downloads.wifiOnly }.distinctUntilChanged(),
+                network.observe(),
+            ) { wifiOnly, kind -> NetworkPolicy.allowed(wifiOnly, kind) }
+                .distinctUntilChanged()
+                .collect { allowed ->
+                    try {
+                        engine.manager.setNetworkAllowed(allowed)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.w("YomiNetwork", "Gagal menerapkan izin jaringan: $e")
+                    }
+                }
+        }
         // Pengaturan yang langsung berlaku: jadwal cek episode baru dan batas mesin unduhan.
         appScope.launch {
             settings.settings.map { it.home.autoUpdateEveryHours }.distinctUntilChanged().collect { hours ->

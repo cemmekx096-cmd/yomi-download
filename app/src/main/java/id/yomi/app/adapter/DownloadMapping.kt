@@ -35,6 +35,9 @@ import id.yomi.app.download.model.DownloadStatus as EngineStatus
  */
 object DownloadMapping {
 
+    /** Alasan tugas antre yang tidak dimulai karena "Hanya Wi-Fi" aktif di jaringan berkuota. */
+    const val WAITING_FOR_WIFI = "Menunggu Wi-Fi"
+
     /** "kisskh//drama/1" menjadi "kisskh:/drama/1"; bentuk tak dikenal dikembalikan apa adanya. */
     fun libraryIdOf(downloadSeriesId: String): String =
         DownloadedSeries.parseId(downloadSeriesId)?.let { (s, r) -> SeriesIds.of(s, r) } ?: downloadSeriesId
@@ -60,7 +63,8 @@ object DownloadMapping {
      * Teks yang ditampilkan sebagai alasan: pesan gagal, pertanyaan bila dijeda menunggu pilihan
      * (audio/subtitle bermasalah), atau alasan jeda lain (contoh ruang habis). Null bila tidak ada.
      */
-    fun reasonOf(task: DownloadTaskEntity): String? = when (task.status) {
+    fun reasonOf(task: DownloadTaskEntity, waitingForWifi: Boolean = false): String? = when (task.status) {
+        EngineStatus.QUEUED -> if (waitingForWifi) WAITING_FOR_WIFI else null
         EngineStatus.FAILED -> task.errorMessage ?: "Gagal tanpa pesan"
         EngineStatus.PAUSED -> task.pendingDecisionKind()?.let { kind ->
             task.errorMessage ?: "${trackLabel(kind).replaceFirstChar { it.uppercase() }} bermasalah. Lanjutkan tanpa ${trackLabel(kind)}?"
@@ -72,7 +76,7 @@ object DownloadMapping {
      * Keadaan satu task untuk daftar Antrean. Saat RUNNING angka dari [live] dipakai bila ada (lebih
      * segar). Kecepatan dan sisa waktu hanya saat RUNNING. [position] mulai dari 1.
      */
-    fun taskState(task: DownloadTaskEntity, live: LiveSnapshot?, position: Int): TaskState? {
+    fun taskState(task: DownloadTaskEntity, live: LiveSnapshot?, position: Int, waitingForWifi: Boolean = false): TaskState? {
         val status = statusOf(task.status) ?: return null
         val running = task.status == EngineStatus.RUNNING
         val useLive = running && live != null
@@ -92,7 +96,7 @@ object DownloadMapping {
             speedBytesPerSec = if (running) live?.speedBytesPerSec ?: 0L else 0L,
             etaSeconds = if (running) live?.etaSeconds else null,
             queuePosition = position,
-            error = reasonOf(task),
+            error = reasonOf(task, waitingForWifi),
             linkExpiresAtMillis = task.linkExpiresAtMillis,
             providerName = task.providerName,
         )
@@ -143,8 +147,14 @@ object DownloadMapping {
      * sedang berjalan atau gagal (potongan yang sudah selesai tidak ditampilkan). Persen per segmen
      * belum dilaporkan mesin, jadi [SegmentSummary.active] kosong.
      */
-    fun detail(task: DownloadTaskEntity, live: LiveSnapshot?, position: Int, parts: List<PartStateEntity>): TaskDetail? {
-        val state = taskState(task, live, position) ?: return null
+    fun detail(
+        task: DownloadTaskEntity,
+        live: LiveSnapshot?,
+        position: Int,
+        parts: List<PartStateEntity>,
+        waitingForWifi: Boolean = false,
+    ): TaskDetail? {
+        val state = taskState(task, live, position, waitingForWifi) ?: return null
         val kind = kindOf(task.type)
         val segments = if (kind == DownloadKind.HLS && parts.isNotEmpty()) {
             SegmentSummary(

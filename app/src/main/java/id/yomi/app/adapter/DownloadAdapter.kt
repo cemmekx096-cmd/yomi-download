@@ -63,16 +63,16 @@ class DownloadAdapter(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeQueue(): Flow<List<TaskState>> =
-        engine.repository.observeQueue()
-            .flatMapLatest { list ->
+        combine(
+            engine.repository.observeQueue().flatMapLatest { list ->
                 if (list.any { it.status == EngineStatus.RUNNING }) ticker().map { list } else flowOf(list)
+            },
+            engine.manager.networkBlocked,
+        ) { list, blocked ->
+            list.mapIndexedNotNull { index, task ->
+                DownloadMapping.taskState(task, engine.live.snapshot(task.id), index + 1, blocked)
             }
-            .map { list ->
-                list.mapIndexedNotNull { index, task ->
-                    DownloadMapping.taskState(task, engine.live.snapshot(task.id), index + 1)
-                }
-            }
-            .distinctUntilChanged()
+        }.distinctUntilChanged()
 
     override fun observeCompleted(): Flow<List<DatedGroup<CompletedDownload>>> =
         engine.repository.observeCompleted()
@@ -86,14 +86,15 @@ class DownloadAdapter(
             engine.repository.observeTask(taskId),
             engine.database.partStateDao().observeByTask(taskId),
             engine.repository.observeQueue(),
-        ) { task, parts, queue -> Triple(task, parts, queue) }
-            .flatMapLatest { (task, parts, queue) ->
+            engine.manager.networkBlocked,
+        ) { task, parts, queue, blocked -> Quad(task, parts, queue, blocked) }
+            .flatMapLatest { (task, parts, queue, blocked) ->
                 if (task == null) {
                     flowOf<TaskDetail?>(null)
                 } else {
                     val position = queue.indexOfFirst { it.id == taskId } + 1
                     val frames = if (task.status == EngineStatus.RUNNING) ticker() else flowOf(Unit)
-                    frames.map { DownloadMapping.detail(task, engine.live.snapshot(taskId), position, parts) }
+                    frames.map { DownloadMapping.detail(task, engine.live.snapshot(taskId), position, parts, blocked) }
                 }
             }
             .distinctUntilChanged()
@@ -155,6 +156,8 @@ class DownloadAdapter(
         val path = engine.repository.completedForEpisode(episodeId)?.finalUri ?: return null
         return path.takeIf { engine.storage.fileExists(it) }
     }
+
+    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
     private companion object {
         const val TAG = "YomiDownloadAdapter"

@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -34,6 +36,34 @@ class DownloadTaskManager(
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val kickMutex = Mutex()
 
+    private val blocked = MutableStateFlow(false)
+
+    /**
+     * True bila jaringan sekarang tidak diizinkan untuk mengunduh (mis. "Hanya Wi-Fi" aktif tetapi
+     * sedang memakai data seluler). Selama true tidak ada task yang dimulai.
+     */
+    val networkBlocked: StateFlow<Boolean> get() = blocked
+
+    /** Menetapkan izin jaringan awal sebelum [start], supaya tidak ada unduhan yang sempat jalan di jaringan terlarang. */
+    fun presetNetworkAllowed(allowed: Boolean) {
+        blocked.value = !allowed
+    }
+
+    /**
+     * Jaringan berubah. Ditolak: semua task yang berjalan dihentikan (file sementara dipertahankan, seperti
+     * jeda) dan dikembalikan ke antrean; tidak ada yang dimulai. Diizinkan: antrean dilanjutkan.
+     */
+    suspend fun setNetworkAllowed(allowed: Boolean) {
+        blocked.value = !allowed
+        if (!allowed) {
+            for (task in store.schedulable().filter { it.status == DownloadStatus.RUNNING }) {
+                stopJob(task.id)
+                if (store.transition(task.id, DownloadStatus.QUEUED)) log("menunggu jaringan: #${task.id}")
+            }
+        }
+        kick()
+    }
+
     /** Memulihkan task yang terputus saat app dimatikan, lalu mengisi slot. Panggil sekali saat app dibuka. */
     suspend fun start() {
         val recovered = store.recoverInterrupted()
@@ -44,6 +74,7 @@ class DownloadTaskManager(
     /** Mengisi slot kosong dengan task QUEUED menurut urutan. Aman dipanggil kapan saja dan berulang. */
     suspend fun kick() {
         kickMutex.withLock {
+            if (blocked.value) return
             val tasks = store.schedulable()
             val toStart = TaskScheduler.pickToStart(tasks, config.settings.maxConcurrentTasks)
             for (id in toStart) {

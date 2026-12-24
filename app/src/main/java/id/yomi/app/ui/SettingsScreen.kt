@@ -66,6 +66,13 @@ fun SettingsScreen(
             )
 
             SettingsHeader("Unduhan")
+            SwitchRow(
+                title = "Hanya Wi-Fi",
+                subtitle = "Unduhan berhenti dan menunggu saat memakai data seluler atau Wi-Fi berkuota, lalu lanjut sendiri di Wi-Fi.",
+                checked = s.downloads.wifiOnly,
+                onChange = { on -> vm.update { it.copy(downloads = it.downloads.copy(wifiOnly = on)) } },
+            )
+            HorizontalDivider()
             StepperRow(
                 title = "Unduhan bersamaan",
                 subtitle = "Jumlah tugas yang berjalan sekaligus (1-8).",

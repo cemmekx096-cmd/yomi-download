@@ -100,6 +100,13 @@ class DownloadMappingTest {
         assertNull(DownloadMapping.reasonOf(task(DownloadStatus.RUNNING, error = "sisa lama")))
     }
 
+    @Test fun `antre menunggu Wi-Fi membawa alasan, hanya saat antre`() {
+        assertEquals("Menunggu Wi-Fi", DownloadMapping.taskState(task(DownloadStatus.QUEUED), null, 1, waitingForWifi = true)!!.error)
+        assertNull(DownloadMapping.taskState(task(DownloadStatus.QUEUED), null, 1, waitingForWifi = false)!!.error)
+        assertNull(DownloadMapping.taskState(task(DownloadStatus.RUNNING), null, 1, waitingForWifi = true)!!.error)
+        assertEquals("Menunggu Wi-Fi", DownloadMapping.detail(task(DownloadStatus.QUEUED), null, 1, emptyList(), waitingForWifi = true)!!.task.error)
+    }
+
     @Test fun `selesai memakai ekstensi huruf besar dan waktu selesai`() {
         val c = DownloadMapping.completed(task(DownloadStatus.COMPLETED, done = 10, total = 10, finalUri = "content://x", completedAt = 900), true)
         assertEquals("MKV", c.format)
