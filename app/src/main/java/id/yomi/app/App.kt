@@ -81,7 +81,13 @@ class App : Application(), ImageLoaderFactory {
     val downloadAdapter: DownloadAdapter by lazy {
         DownloadAdapter(
             engine,
-            setup = EpisodeEnqueuer(engine, library, File(filesDir, "sub_staging")) { settings.settings.value.incognito },
+            setup = EpisodeEnqueuer(
+                engine,
+                library,
+                File(filesDir, "sub_staging"),
+                { settings.settings.value.incognito },
+                { settings.settings.value.downloads },
+            ),
         )
     }
 

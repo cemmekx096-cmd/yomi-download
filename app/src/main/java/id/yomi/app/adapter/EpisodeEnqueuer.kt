@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import id.yomi.app.Sources
 import id.yomi.app.contract.DownloadOptions
 import id.yomi.app.contract.DownloadRequest
+import id.yomi.app.contract.DownloadSettings
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.FileFormat
 import id.yomi.app.contract.SeriesId
@@ -44,6 +45,8 @@ class EpisodeEnqueuer(
     private val library: LibraryStore,
     private val stagingDir: File,
     private val incognito: () -> Boolean,
+    /** Pengaturan unduhan sekarang, dibaca saat dipakai (untuk pilihan Otomatis). */
+    private val preferences: () -> DownloadSettings,
 ) : DownloadSetup {
 
     private class Target(val sourceKey: String, val ref: String, val episode: SEpisode, val seriesRef: String, val seriesTitle: String, val cover: String?)
@@ -83,7 +86,14 @@ class EpisodeEnqueuer(
         val source = Sources.byKey(target.sourceKey) ?: error("Sumber ${target.sourceKey} tidak tersedia.")
         val resolver = EpisodeResolver(source)
         val options: List<QualityOption> = resolver.options(target.episode).getOrThrow()
-        val option = DownloadChoices.pick(options, request.videoVariantId) ?: error("Sumber tidak memberi link video.")
+        val option = (
+            if (request.videoVariantId == null) {
+                val p = preferences()
+                DownloadChoices.pickAuto(options, p.preferredHeight, p.preferredProviders, p.defaultQuality)
+            } else {
+                DownloadChoices.pick(options, request.videoVariantId)
+            }
+            ) ?: error("Sumber tidak memberi link video.")
         val resolved = resolver.resolved(option, target.episode, target.seriesTitle)
         val episodeKey = EpisodeKey.compose(target.sourceKey, target.ref)
         val subtitle = resolved.subtitleUrl?.let { raw ->

@@ -188,7 +188,7 @@ private fun QualityList(variants: List<VideoVariant>, chosen: String?, onSelect:
             )
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        item { QualityRow("Otomatis (tertinggi)", chosen == null) { onSelect(null) } }
+        item { QualityRow("Otomatis (sesuai Pengaturan > Unduhan)", chosen == null) { onSelect(null) } }
         items(variants, key = { it.id }) { v ->
             QualityRow(v.label, chosen == v.id) { onSelect(v.id) }
         }

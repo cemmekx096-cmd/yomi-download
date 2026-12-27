@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.yomi.app.contract.QualityPreference
 import id.yomi.app.settings.SettingsChoices
 
 /** Pengaturan app. Hanya berisi pengaturan yang sudah benar-benar berlaku. */
@@ -87,6 +88,22 @@ fun SettingsScreen(
                 value = s.downloads.connectionsPerFile,
                 range = 1..16,
                 onChange = { n -> vm.update { it.copy(downloads = it.downloads.copy(connectionsPerFile = n)) } },
+            )
+            HorizontalDivider()
+            ChoiceRow(
+                title = "Kualitas unduhan bawaan",
+                options = SettingsChoices.qualityPreferences,
+                selected = s.downloads.defaultQuality.takeIf { it in SettingsChoices.qualityPreferences } ?: QualityPreference.HIGHEST,
+                label = SettingsChoices::qualityLabel,
+                onSelect = { q -> vm.update { it.copy(downloads = it.downloads.copy(defaultQuality = q)) } },
+            )
+            HorizontalDivider()
+            ChoiceRow(
+                title = "Resolusi tujuan (pilihan Otomatis)",
+                options = SettingsChoices.preferredHeights,
+                selected = s.downloads.preferredHeight,
+                label = SettingsChoices::heightLabel,
+                onSelect = { h -> vm.update { it.copy(downloads = it.downloads.copy(preferredHeight = h)) } },
             )
             HorizontalDivider()
             ChoiceRow(
