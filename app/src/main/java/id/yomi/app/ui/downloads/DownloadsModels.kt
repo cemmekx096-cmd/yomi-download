@@ -51,6 +51,9 @@ interface DownloadsActions {
     fun onResume(id: TaskId)
     fun onRetry(id: TaskId)
 
+    /** Tugas dijeda menunggu keputusan: buang audio/subtitle yang bermasalah dan lanjutkan. */
+    fun onContinueWithout(id: TaskId) {}
+
     /** Dipanggil setelah UI mengonfirmasi: unduhan dihentikan dan semua file yang sudah terunduh dihapus. */
     fun onCancel(id: TaskId)
     fun onCancelSeries(id: SeriesId)

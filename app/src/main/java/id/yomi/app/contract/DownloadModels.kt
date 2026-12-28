@@ -56,6 +56,12 @@ data class TaskState(
     val linkExpiresAtMillis: Long? = null,
     /** Ditambah 30 Nov 2026 (engine): nama penyedia yang sedang dipakai, null bila hanya satu. */
     val providerName: String? = null,
+    /**
+     * Ditambah 28 Des 2026: teks tombol "Lanjut tanpa audio" atau "Lanjut tanpa subtitle" bila tugas
+     * dijeda menunggu keputusan pengguna soal audio/subtitle bermasalah; null bila tidak ada keputusan.
+     * [error] berisi pertanyaannya.
+     */
+    val skipLabel: String? = null,
 )
 
 /** Satu baris di tab Selesai. */

@@ -87,6 +87,7 @@ class DownloadsViewModel(private val services: YomiServices) : ViewModel() {
     fun pause(id: TaskId) = launchAction { services.downloads.pause(id) }
     fun resume(id: TaskId) = launchAction { services.downloads.resume(id) }
     fun retry(id: TaskId) = launchAction { services.downloads.retry(id) }
+    fun continueWithout(id: TaskId) = launchAction { services.downloads.continueWithoutTrack(id) }
     fun cancel(id: TaskId) = launchAction { services.downloads.cancel(id) }
     fun cancelSeries(id: SeriesId) = launchAction { services.downloads.cancelAllForSeries(id) }
     fun moveUp(id: TaskId) = launchAction { services.downloads.moveUp(id) }
@@ -150,6 +151,7 @@ fun DownloadsHost(
             override fun onPause(id: TaskId) = viewModel.pause(id)
             override fun onResume(id: TaskId) = viewModel.resume(id)
             override fun onRetry(id: TaskId) = viewModel.retry(id)
+            override fun onContinueWithout(id: TaskId) = viewModel.continueWithout(id)
             override fun onCancel(id: TaskId) = viewModel.cancel(id)
             override fun onCancelSeries(id: SeriesId) = viewModel.cancelSeries(id)
             override fun onMoveUp(id: TaskId) = viewModel.moveUp(id)

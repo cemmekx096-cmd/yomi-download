@@ -181,4 +181,21 @@ class DownloadMappingTest {
     @Test fun `rincian task dibatalkan kosong`() {
         assertNull(DownloadMapping.detail(task(DownloadStatus.CANCELED), null, 1, emptyList()))
     }
+
+    @Test fun `tombol lanjut tanpa hanya untuk jeda menunggu keputusan`() {
+        assertEquals("Lanjut tanpa audio", DownloadMapping.skipLabelOf(task(DownloadStatus.PAUSED, pending = "AUDIO")))
+        assertEquals("Lanjut tanpa subtitle", DownloadMapping.skipLabelOf(task(DownloadStatus.PAUSED, pending = "SUBTITLE")))
+        assertNull(DownloadMapping.skipLabelOf(task(DownloadStatus.PAUSED)))
+        assertNull(DownloadMapping.skipLabelOf(task(DownloadStatus.PAUSED, error = "Ruang habis")))
+        assertNull(DownloadMapping.skipLabelOf(task(DownloadStatus.RUNNING, pending = "AUDIO")))
+        assertNull(DownloadMapping.skipLabelOf(task(DownloadStatus.FAILED, pending = "SUBTITLE")))
+    }
+
+    @Test fun `keadaan antrean membawa tombol lanjut tanpa`() {
+        val waiting = DownloadMapping.taskState(task(DownloadStatus.PAUSED, pending = "SUBTITLE"), null, 1)!!
+        assertEquals("Lanjut tanpa subtitle", waiting.skipLabel)
+        assertEquals("Subtitle bermasalah. Lanjutkan tanpa subtitle?", waiting.error)
+        assertNull(DownloadMapping.taskState(task(DownloadStatus.PAUSED), null, 1)!!.skipLabel)
+        assertNull(DownloadMapping.taskState(task(DownloadStatus.QUEUED), null, 1)!!.skipLabel)
+    }
 }

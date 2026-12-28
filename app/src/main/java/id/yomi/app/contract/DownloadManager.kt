@@ -17,6 +17,11 @@ interface DownloadManager {
     suspend fun pause(id: TaskId)
     suspend fun resume(id: TaskId)
     suspend fun retry(id: TaskId)
+    /**
+     * Ditambah 28 Des 2026: untuk tugas yang dijeda menunggu keputusan ([TaskState.skipLabel] tidak null),
+     * buang audio/subtitle yang bermasalah lalu lanjutkan. Tidak berbuat apa-apa bila tugas tidak menunggu keputusan.
+     */
+    suspend fun continueWithoutTrack(id: TaskId) {}
     /** Hentikan dan hapus semua file yang sudah terunduh, lalu keluarkan dari antrean. */
     suspend fun cancel(id: TaskId)
     suspend fun cancelAllForSeries(seriesId: SeriesId)

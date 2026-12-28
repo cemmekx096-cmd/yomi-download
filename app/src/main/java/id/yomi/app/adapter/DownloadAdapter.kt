@@ -103,6 +103,7 @@ class DownloadAdapter(
     override suspend fun pause(id: TaskId) { idOf(id)?.let { engine.manager.pause(it) } }
     override suspend fun resume(id: TaskId) { idOf(id)?.let { engine.manager.resume(it) } }
     override suspend fun retry(id: TaskId) { idOf(id)?.let { engine.manager.retry(it) } }
+    override suspend fun continueWithoutTrack(id: TaskId) { idOf(id)?.let { engine.manager.continueWithoutTrack(it) } }
     override suspend fun cancel(id: TaskId) { idOf(id)?.let { engine.manager.cancel(it) } }
     override suspend fun moveUp(id: TaskId) { idOf(id)?.let { engine.manager.moveUp(it) } }
     override suspend fun moveDown(id: TaskId) { idOf(id)?.let { engine.manager.moveDown(it) } }

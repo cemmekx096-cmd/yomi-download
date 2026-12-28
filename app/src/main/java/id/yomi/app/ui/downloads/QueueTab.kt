@@ -204,6 +204,27 @@ private fun QueueRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            val skipLabel = task.skipLabel
+            if (task.status == DownloadStatus.PAUSED && skipLabel != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = task.error.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { actions.onContinueWithout(task.id) }) {
+                        Text(skipLabel)
+                    }
+                }
+            }
+            queueNoteOf(task)?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (task.status == DownloadStatus.FAILED) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

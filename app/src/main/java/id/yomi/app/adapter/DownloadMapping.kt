@@ -72,6 +72,12 @@ object DownloadMapping {
         else -> null
     }
 
+    /** Teks tombol bila tugas dijeda menunggu keputusan soal audio/subtitle; null bila tidak. */
+    fun skipLabelOf(task: DownloadTaskEntity): String? {
+        if (task.status != EngineStatus.PAUSED) return null
+        return task.pendingDecisionKind()?.let { "Lanjut tanpa ${trackLabel(it)}" }
+    }
+
     /**
      * Keadaan satu task untuk daftar Antrean. Saat RUNNING angka dari [live] dipakai bila ada (lebih
      * segar). Kecepatan dan sisa waktu hanya saat RUNNING. [position] mulai dari 1.
@@ -99,6 +105,7 @@ object DownloadMapping {
             error = reasonOf(task, waitingForWifi),
             linkExpiresAtMillis = task.linkExpiresAtMillis,
             providerName = task.providerName,
+            skipLabel = skipLabelOf(task),
         )
     }
 
