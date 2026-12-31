@@ -35,7 +35,7 @@ fun AppShell(
     onOpenSeries: (sourceKey: String, ref: String) -> Unit,
     onOpenLegacy: (sourceKey: String, ref: String) -> Unit,
     onOpenSettings: () -> Unit,
-    onPlayFile: (path: String) -> Unit,
+    onPlayFile: (path: String, episodeId: String?) -> Unit,
 ) {
     val services = LocalYomiServices.current
     val settings by services.settings.settings.collectAsStateWithLifecycle()
@@ -56,7 +56,7 @@ fun AppShell(
         scope.launch {
             val path = app.downloadAdapter.playableFile(id.value)
             if (path != null) {
-                onPlayFile(path)
+                onPlayFile(path, id.value)
             } else {
                 Toast.makeText(app, "File episode ini tidak ditemukan di penyimpanan.", Toast.LENGTH_SHORT).show()
             }

@@ -3,6 +3,7 @@ package id.yomi.app.adapter
 
 import id.yomi.app.adapter.PlayDecision.Kind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PlayDecisionTest {
@@ -29,5 +30,16 @@ class PlayDecisionTest {
         assertEquals("Pertemuan", PlayDecision.episodeName("Pertemuan", 3f))
         assertEquals("Episode 3", PlayDecision.episodeName(null, 3f))
         assertEquals("Episode 5.5", PlayDecision.episodeName("  ", 5.5f))
+    }
+
+    @Test fun `kunci catatan tonton episode pustaka sama untuk semua cara memutar`() {
+        assertEquals("ep:kisskh//drama/1/ep/2", PlayDecision.progressKey("kisskh//drama/1/ep/2"))
+        assertEquals("ep:local/content://x/y", PlayDecision.progressKey("local/content://x/y"))
+    }
+
+    @Test fun `kunci file tanpa episode berdasar path dan tidak bentrok dengan kunci pustaka`() {
+        val key = PlayDecision.fileProgressKey("/sdcard/Yomi/a.mkv")
+        assertEquals("file:/sdcard/Yomi/a.mkv", key)
+        assertFalse(key.startsWith("ep:"))
     }
 }

@@ -78,9 +78,9 @@ class AnimePlayViewModel(app: Application) : AndroidViewModel(app) {
         when (PlayDecision.kindOf(episodeId, hasDownloadedFile = file != null)) {
             PlayDecision.Kind.LOCAL -> {
                 val uri = LocalIds.uriOf(episodeId) ?: return
-                onReady(PlayRequest.Stream(PlayerSources.local(uri), name.withSeries(seriesTitle), "ep:$episodeId"))
+                onReady(PlayRequest.Stream(PlayerSources.local(uri), name.withSeries(seriesTitle), PlayDecision.progressKey(episodeId)))
             }
-            PlayDecision.Kind.FILE -> onReady(PlayRequest.File(checkNotNull(file)))
+            PlayDecision.Kind.FILE -> onReady(PlayRequest.File(checkNotNull(file), PlayDecision.progressKey(episodeId)))
             PlayDecision.Kind.INVALID -> error = "Episode ini tidak dikenali."
             PlayDecision.Kind.STREAM -> {
                 val (sourceKey, url) = checkNotNull(EpisodeKey.parse(episodeId))
@@ -133,7 +133,7 @@ class AnimePlayViewModel(app: Application) : AndroidViewModel(app) {
         onReady: (PlayRequest) -> Unit,
     ) {
         val resolved = resolver.resolved(option, episode, seriesTitle)
-        onReady(PlayRequest.Stream(resolved.source, resolved.title, "ep:$episodeId"))
+        onReady(PlayRequest.Stream(resolved.source, resolved.title, PlayDecision.progressKey(episodeId)))
     }
 
     private fun String.withSeries(seriesTitle: String): String =

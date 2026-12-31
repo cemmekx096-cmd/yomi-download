@@ -65,7 +65,7 @@ fun PlayerTestScreen(vm: PlayerTestViewModel = viewModel()) {
         pending?.let { req ->
             PendingPlay.request.value = null
             when (req) {
-                is PlayRequest.File -> vm.playPath(req.path)
+                is PlayRequest.File -> vm.playPath(req.path, req.progressKey)
                 is PlayRequest.Stream -> vm.playStream(req.source, req.title, req.progressKey)
             }
         }

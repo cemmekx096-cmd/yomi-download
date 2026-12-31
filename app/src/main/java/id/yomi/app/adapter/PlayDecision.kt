@@ -28,6 +28,15 @@ object PlayDecision {
         else -> Kind.INVALID
     }
 
+    /**
+     * Kunci catatan tonton sebuah episode pustaka. Sama untuk streaming, file unduhan, dan episode lokal,
+     * supaya posisi dari cara memutar mana pun masuk ke riwayat pustaka dan bisa dilanjutkan dari cara lain.
+     */
+    fun progressKey(episodeId: String): String = "ep:$episodeId"
+
+    /** Kunci cadangan untuk file yang diputar tanpa episode pustaka (mis. dari layar uji): berdasar path. */
+    fun fileProgressKey(path: String): String = "file:$path"
+
     /** Nama episode untuk diminta ke sumber dan judul pemutar: judul bila ada, selain itu "Episode N". */
     fun episodeName(title: String?, number: Float): String =
         title?.takeIf { it.isNotBlank() } ?: "Episode ${LibraryMapping.numberText(number)}"

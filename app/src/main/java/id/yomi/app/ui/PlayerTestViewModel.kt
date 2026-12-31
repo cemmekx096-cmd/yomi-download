@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.util.UnstableApi
 import java.io.File
 import id.yomi.app.App
+import id.yomi.app.adapter.PlayDecision
 import id.yomi.app.library.LibraryWatchStore
 import id.yomi.app.player.ClockFormat
 import id.yomi.app.player.PlayableFile
@@ -93,7 +94,7 @@ class PlayerTestViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Memutar file hasil unduhan (path biasa). Bila file hilang, tampil pesan dan tidak ada yang diputar. */
-    fun playPath(path: String) {
+    fun playPath(path: String, progressKey: String? = null) {
         val problem = PlayableFile.problem(path, File(path).isFile)
         if (problem != null) {
             message = problem
@@ -108,7 +109,7 @@ class PlayerTestViewModel(app: Application) : AndroidViewModel(app) {
                 language = SubtitleSidecars.languageOf(file.name, name),
             )
         }
-        startPlayback(PlayerSources.local(Uri.fromFile(file).toString()).copy(subtitles = subtitles), PlayableFile.titleOf(path), progressKey = "file:$path")
+        startPlayback(PlayerSources.local(Uri.fromFile(file).toString()).copy(subtitles = subtitles), PlayableFile.titleOf(path), progressKey = progressKey ?: PlayDecision.fileProgressKey(path))
     }
 
     override fun onCleared() {

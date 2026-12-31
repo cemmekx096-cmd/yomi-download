@@ -7,7 +7,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Permintaan putar dari layar lain. */
 sealed interface PlayRequest {
     /** File hasil unduhan (path biasa). */
-    data class File(val path: String) : PlayRequest
+    data class File(
+        val path: String,
+        /** Kunci catatan tontonan; null = pakai kunci berdasar path file. */
+        val progressKey: String? = null,
+    ) : PlayRequest
 
     /** Streaming yang sudah diselesaikan dari sebuah episode. */
     data class Stream(

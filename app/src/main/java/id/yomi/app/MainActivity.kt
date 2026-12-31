@@ -46,6 +46,7 @@ import id.yomi.app.local.LocalIds
 import id.yomi.app.ui.HomeScreen
 import id.yomi.app.ui.LocalDetailScreen
 import id.yomi.app.ui.PendingPlay
+import id.yomi.app.adapter.PlayDecision
 import id.yomi.app.ui.PlayRequest
 import id.yomi.app.ui.PlayerTestScreen
 import id.yomi.app.ui.HistoryScreen
@@ -107,8 +108,8 @@ private fun AppNav() {
                 onOpenSeries = { source, id -> nav.openSeries(source, id) },
                 onOpenLegacy = { source, id -> nav.openLegacyDetail(source, id) },
                 onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
-                onPlayFile = { path ->
-                    PendingPlay.request.value = PlayRequest.File(path)
+                onPlayFile = { path, episodeId ->
+                    PendingPlay.request.value = PlayRequest.File(path, episodeId?.let(PlayDecision::progressKey))
                     nav.openPlayer()
                 },
             )
