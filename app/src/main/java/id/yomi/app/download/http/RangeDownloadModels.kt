@@ -34,6 +34,11 @@ data class RangeDownloadParams(
     val maxConnections: Int = 4,
     val minChunkBytes: Long = ChunkPlanner.DEFAULT_MIN_CHUNK_BYTES,
     val resume: ResumeState? = null,
+    /**
+     * Dipanggil sekali setelah ukuran diketahui, dengan sisa byte yang harus diunduh. Mengembalikan pesan
+     * bila ruang tidak cukup: unduhan dijeda sebelum menulis apa pun. null berarti lanjut.
+     */
+    val spaceCheck: (remainingBytes: Long) -> String? = { null },
 )
 
 sealed interface RangeResult {

@@ -88,6 +88,8 @@ class HttpRangeDownloader(
         if (params.resume != null && resume == null) log("resume dibuang (validator, ukuran, atau file berubah), mulai dari nol")
         val chunks = resume?.chunks ?: ChunkPlanner.plan(total, params.maxConnections, params.minChunkBytes)
         listener.onPlan(DownloadPlan(total, probe.validator(), true, chunks))
+        val alreadyDone = resume?.doneByChunk?.values?.sum() ?: 0L
+        params.spaceCheck(total - alreadyDone)?.let { return RangeResult.Paused(it) }
         val tracker = ProgressTracker(chunks.map { it.index }, resume?.doneByChunk ?: emptyMap(), listener, progressIntervalMs, clock)
         log("mulai: ${chunks.size} potongan, sudah ${tracker.total()} dari $total byte")
 
@@ -126,6 +128,7 @@ class HttpRangeDownloader(
         val total = probe.contentLength?.takeIf { it > 0 }
         val chunks = if (total != null) listOf(ChunkRange(0, 0, total - 1)) else emptyList()
         listener.onPlan(DownloadPlan(total, probe.validator(), probe.acceptsRanges, chunks))
+        total?.let { size -> params.spaceCheck(size)?.let { return RangeResult.Paused(it) } }
         val tracker = ProgressTracker(listOf(0), emptyMap(), listener, progressIntervalMs, clock)
         log("mulai: satu koneksi, ukuran=$total")
 

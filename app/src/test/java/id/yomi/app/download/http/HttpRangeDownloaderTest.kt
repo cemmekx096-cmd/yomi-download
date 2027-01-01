@@ -291,4 +291,42 @@ class HttpRangeDownloaderTest {
         assertEquals(RangeResult.Completed(300_000), downloader(t).download(p, Recorder()))
         assertArrayEquals(big, target.readBytes())
     }
+
+    @Test fun `ruang kurang menjeda sebelum menulis apa pun (multi koneksi)`() = runBlocking {
+        val t = FakeHttpTransport(data)
+        val asked = CopyOnWriteArrayList<Long>()
+        val p = params().copy(spaceCheck = { asked += it; "Ruang kurang" })
+        val result = downloader(t).download(p, Recorder())
+        assertEquals(RangeResult.Paused("Ruang kurang"), result)
+        assertEquals(listOf(10_000L), asked.toList())
+        assertEquals(1, t.requests.size) // hanya probe
+        assertTrue(!target.exists() || target.length() == 0L)
+    }
+
+    @Test fun `ruang kurang menjeda unduhan tanpa dukungan range`() = runBlocking {
+        val t = FakeHttpTransport(data, supportsRange = false)
+        val asked = CopyOnWriteArrayList<Long>()
+        val p = params(connections = 1).copy(spaceCheck = { asked += it; "Ruang kurang" })
+        val result = downloader(t).download(p, Recorder())
+        assertEquals(RangeResult.Paused("Ruang kurang"), result)
+        assertEquals(listOf(10_000L), asked.toList())
+        assertEquals(1, t.requests.size)
+    }
+
+    @Test fun `ruang cukup tidak mengubah hasil`() = runBlocking {
+        val p = params().copy(spaceCheck = { null })
+        assertEquals(RangeResult.Completed(10_000), downloader(FakeHttpTransport(data)).download(p, Recorder()))
+        assertArrayEquals(data, target.readBytes())
+    }
+
+    @Test fun `cek ruang pada resume hanya menghitung sisa yang belum diunduh`() = runBlocking {
+        val chunks = listOf(ChunkRange(0, 0, 4999), ChunkRange(1, 5000, 9999))
+        target.writeBytes(ByteArray(10_000))
+        RangeSink(target, 10_000).use { it.write(0, data, 0, 5000); it.write(5000, data, 5000, 2000) }
+        val resume = ResumeState(10_000, "\"v1\"", chunks, mapOf(0 to 5000L, 1 to 2000L))
+        val asked = CopyOnWriteArrayList<Long>()
+        val p = params(resume = resume).copy(spaceCheck = { asked += it; null })
+        assertEquals(RangeResult.Completed(10_000), downloader(FakeHttpTransport(data)).download(p, Recorder()))
+        assertEquals(listOf(3_000L), asked.toList())
+    }
 }

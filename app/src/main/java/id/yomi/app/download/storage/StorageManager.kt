@@ -57,6 +57,9 @@ class StorageManager(private val context: Context) {
         return dir?.usableSpace ?: 0L
     }
 
+    /** Sisa ruang kosong (byte) di volume folder sementara (penyimpanan internal app). */
+    fun tempFreeBytes(): Long = context.filesDir.usableSpace
+
     // ------------------------------------------------------------ folder sementara
 
     /** Folder sementara task, dibuat bila belum ada. tempDir kosong berarti task belum selesai dibuat. */

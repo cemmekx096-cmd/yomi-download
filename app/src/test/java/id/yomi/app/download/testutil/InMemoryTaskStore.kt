@@ -141,6 +141,10 @@ class InMemoryTaskStore : TaskStore {
 
 /** TaskFiles untuk tes: file sungguhan di folder sementara yang diberikan. */
 class FakeTaskFiles(private val root: File) : TaskFiles {
+    /** Ruang kosong yang dilaporkan; bisa diubah tes. */
+    @Volatile var free: Long = Long.MAX_VALUE
+    override fun freeBytes(task: DownloadTaskEntity): Long = free
+
     val deletedTemp = CopyOnWriteArrayList<Long>()
     val deletedFinal = CopyOnWriteArrayList<Long>()
 

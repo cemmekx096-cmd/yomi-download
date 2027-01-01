@@ -15,4 +15,7 @@ class StorageTaskFiles(private val storage: StorageManager) : TaskFiles {
     override fun deleteTemp(task: DownloadTaskEntity): Boolean = storage.deleteTemp(task)
 
     override fun deleteFinal(task: DownloadTaskEntity): Boolean = storage.deleteFinalFile(task)
+
+    override fun freeBytes(task: DownloadTaskEntity): Long =
+        minOf(storage.tempFreeBytes(), storage.freeBytes(task.destinationRootUri))
 }

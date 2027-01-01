@@ -29,6 +29,7 @@ import id.yomi.app.download.net.HttpTransport
 import id.yomi.app.download.retry.DownloadError
 import id.yomi.app.download.retry.ErrorKind
 import id.yomi.app.download.retry.RetryPolicy
+import id.yomi.app.download.storage.SpaceGuard
 import id.yomi.app.download.tracks.ExtraFetcher
 import id.yomi.app.download.tracks.ExtraTrackDownloader
 import id.yomi.app.download.tracks.MultiTrackProgress
@@ -173,7 +174,9 @@ class HttpTaskExecutor(
         }
         val link = LinkHolder(initial, refresher)
         val connections = if (task.type == DownloadType.HTTP_SINGLE) 1 else config.settings.connectionsPerFile
-        val params = RangeDownloadParams(link, temp, maxConnections = connections, resume = store.loadResume(taskId))
+        val params = RangeDownloadParams(link, temp, maxConnections = connections, resume = store.loadResume(taskId)) { remaining ->
+            SpaceGuard.pauseMessage(remaining, files.freeBytes(task))
+        }
         val downloader = HttpRangeDownloader(transport, config.limiter, config.hostLimiter, policy, sleeper, log = log)
 
         val buffer = PersistBuffer()

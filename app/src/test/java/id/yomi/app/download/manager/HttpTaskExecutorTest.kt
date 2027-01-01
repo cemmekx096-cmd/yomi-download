@@ -218,4 +218,22 @@ class HttpTaskExecutorTest {
         exec.run(id)
         assertEquals(COMPLETED, store.statusOf(id))
     }
+
+    @Test fun `ruang kosong kurang menjeda task dengan pesan dan tanpa mengunduh`() = runBlocking {
+        val id = store.add(status = RUNNING)
+        files.free = 1_000_000L
+        val t = FakeHttpTransport(data)
+        executor(t).run(id)
+        assertEquals(PAUSED, store.statusOf(id))
+        assertTrue(store.errorOf(id)!!.startsWith("Ruang penyimpanan kurang"))
+        assertEquals(1, t.requests.size) // hanya probe
+        assertNull(store.get(id)!!.finalUri)
+    }
+
+    @Test fun `ruang kosong cukup mengunduh seperti biasa`() = runBlocking {
+        val id = store.add(status = RUNNING)
+        files.free = data.size.toLong() + 100_000_000L
+        executor(FakeHttpTransport(data)).run(id)
+        assertEquals(COMPLETED, store.statusOf(id))
+    }
 }

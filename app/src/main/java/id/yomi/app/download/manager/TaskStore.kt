@@ -71,6 +71,12 @@ interface TaskFiles {
 
     /** Menghapus file hasil unduhan (finalUri). True bila sudah tidak ada. */
     fun deleteFinal(task: DownloadTaskEntity): Boolean
+
+    /**
+     * Ruang kosong (byte) yang bisa dipakai task ini: yang terkecil dari folder sementara dan folder tujuan.
+     * Bawaan: tidak terbatas (untuk implementasi uji).
+     */
+    fun freeBytes(task: DownloadTaskEntity): Long = Long.MAX_VALUE
 }
 
 /** Menjalankan satu task sampai selesai, gagal, atau dijeda. Dibatalkan lewat pembatalan koroutine. */
