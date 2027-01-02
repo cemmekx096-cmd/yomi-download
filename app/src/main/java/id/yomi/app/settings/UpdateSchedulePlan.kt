@@ -6,15 +6,15 @@ sealed interface UpdateSchedulePlan {
     /** Pembaruan otomatis mati: batalkan jadwal. */
     data object Disabled : UpdateSchedulePlan
 
-    /** Jalankan berkala tiap [hours] jam. */
-    data class Every(val hours: Int) : UpdateSchedulePlan
+    /** Jalankan berkala tiap [hours] jam; bila [unmeteredOnly], hanya di jaringan tak berkuota (Wi-Fi). */
+    data class Every(val hours: Int, val unmeteredOnly: Boolean = false) : UpdateSchedulePlan
 
     companion object {
         const val MAX_HOURS = 168
 
-        fun of(autoUpdateEveryHours: Int?): UpdateSchedulePlan {
+        fun of(autoUpdateEveryHours: Int?, wifiOnly: Boolean = false): UpdateSchedulePlan {
             val h = autoUpdateEveryHours ?: return Disabled
-            return if (h <= 0) Disabled else Every(h.coerceAtMost(MAX_HOURS))
+            return if (h <= 0) Disabled else Every(h.coerceAtMost(MAX_HOURS), wifiOnly)
         }
     }
 }

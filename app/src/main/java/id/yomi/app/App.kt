@@ -128,9 +128,9 @@ class App : Application(), ImageLoaderFactory {
         }
         // Pengaturan yang langsung berlaku: jadwal cek episode baru dan batas mesin unduhan.
         appScope.launch {
-            settings.settings.map { it.home.autoUpdateEveryHours }.distinctUntilChanged().collect { hours ->
+            settings.settings.map { it.home.autoUpdateEveryHours to it.downloads.wifiOnly }.distinctUntilChanged().collect { (hours, wifiOnly) ->
                 try {
-                    UpdateScheduler.apply(this@App, UpdateSchedulePlan.of(hours))
+                    UpdateScheduler.apply(this@App, UpdateSchedulePlan.of(hours, wifiOnly))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

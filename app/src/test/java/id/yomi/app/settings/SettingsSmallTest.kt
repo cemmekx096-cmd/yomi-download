@@ -54,4 +54,19 @@ class SettingsSmallTest {
         assertEquals(s.size, s.toSet().size)
         assertTrue(SettingsChoices.autoUpdateHours.first() == null && SettingsChoices.speedLimitKbps.first() == null)
     }
+
+    @Test fun `hanya Wi-Fi ikut ke rencana jadwal`() {
+        assertEquals(UpdateSchedulePlan.Every(6, unmeteredOnly = true), UpdateSchedulePlan.of(6, wifiOnly = true))
+        assertEquals(UpdateSchedulePlan.Every(6, unmeteredOnly = false), UpdateSchedulePlan.of(6, wifiOnly = false))
+        assertEquals(UpdateSchedulePlan.Every(168, unmeteredOnly = true), UpdateSchedulePlan.of(500, wifiOnly = true))
+    }
+
+    @Test fun `hanya Wi-Fi tidak menghidupkan jadwal yang mati`() {
+        assertEquals(UpdateSchedulePlan.Disabled, UpdateSchedulePlan.of(null, wifiOnly = true))
+        assertEquals(UpdateSchedulePlan.Disabled, UpdateSchedulePlan.of(0, wifiOnly = true))
+    }
+
+    @Test fun `tanpa argumen wifi bawaannya semua jaringan`() {
+        assertEquals(false, (UpdateSchedulePlan.of(6) as UpdateSchedulePlan.Every).unmeteredOnly)
+    }
 }

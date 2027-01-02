@@ -10,6 +10,10 @@ import androidx.work.WorkManager
 import id.yomi.app.settings.UpdateSchedulePlan
 import java.util.concurrent.TimeUnit
 
+/** Jenis jaringan yang disyaratkan jadwal: Wi-Fi (tak berkuota) bila "Hanya Wi-Fi" aktif, selain itu koneksi apa pun. */
+private fun UpdateSchedulePlan.Every.requiredNetwork(): NetworkType =
+    if (unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+
 /** Menjadwalkan cek episode baru berkala di latar belakang sesuai pengaturan pengguna. */
 object UpdateScheduler {
     const val WORK_NAME = "yomi-cek-episode-baru"
@@ -24,7 +28,7 @@ object UpdateScheduler {
             UpdateSchedulePlan.Disabled -> wm.cancelUniqueWork(WORK_NAME)
             is UpdateSchedulePlan.Every -> {
                 val request = PeriodicWorkRequestBuilder<UpdateWorker>(plan.hours.toLong(), TimeUnit.HOURS)
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(plan.requiredNetwork()).build())
                     .build()
                 wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
             }
